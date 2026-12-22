@@ -1,0 +1,61 @@
+ano_ref,categoria,posicao,modelo,quantidade,conferido_no_pdf
+2022,automovel,1,HYUNDAI/HB20,96255,nao
+2022,automovel,2,GM/ONIX,85252,nao
+2022,automovel,3,GM/ONIX PLUS,75243,nao
+2022,automovel,4,FIAT/MOBI,72756,nao
+2022,automovel,5,VW/GOL,72606,nao
+2022,automovel,50,GM/TRAILBLAZER,3208,nao
+2022,automovel,total,,1576960,nao
+2022,comercial_leve,1,FIAT/STRADA,112456,nao
+2022,comercial_leve,2,FIAT/TORO,49567,nao
+2022,comercial_leve,3,TOYOTA/HILUX,48606,nao
+2022,comercial_leve,50,GM/MONTANA,18,nao
+2022,comercial_leve,total,,380739,nao
+2023,automovel,1,VW/POLO,111242,nao
+2023,automovel,2,GM/ONIX,102043,nao
+2023,automovel,3,HYUNDAI/HB20,88905,nao
+2023,automovel,4,GM/ONIX PLUS,74887,nao
+2023,automovel,5,FIAT/MOBI,73428,nao
+2023,automovel,50,CITROEN/C4 CACTUS,3674,nao
+2023,automovel,total,,1720834,nao
+2023,comercial_leve,1,FIAT/STRADA,120600,nao
+2023,comercial_leve,2,FIAT/TORO,51303,nao
+2023,comercial_leve,3,VW/SAVEIRO,46600,nao
+2023,comercial_leve,50,GMC/HUMMER EV EDITION 1,15,nao
+2023,comercial_leve,total,,458522,nao
+2024,automovel,1,VW/POLO,140177,nao
+2024,automovel,2,GM/ONIX,97503,nao
+2024,automovel,3,HYUNDAI/HB20,97079,nao
+2024,automovel,4,FIAT/ARGO,91139,nao
+2024,automovel,5,VW/T CROSS,83990,nao
+2024,automovel,50,BYD/KING,4935,nao
+2024,automovel,total,,1948136,nao
+2024,comercial_leve,1,FIAT/STRADA,144684,nao
+2024,comercial_leve,2,VW/SAVEIRO,56984,nao
+2024,comercial_leve,3,FIAT/TORO,53856,nao
+2024,comercial_leve,50,M.BENZ/SPRINTER 417,95,nao
+2024,comercial_leve,total,,536604,nao
+2025,automovel,1,VW/POLO,122672,nao
+2025,automovel,2,FIAT/ARGO,102630,nao
+2025,automovel,3,VW/T CROSS,92837,nao
+2025,automovel,4,HYUNDAI/HB20,85029,nao
+2025,automovel,5,GM/ONIX,79886,nao
+2025,automovel,50,OMODA JAECOO/JAECOO 7,4919,nao
+2025,automovel,total,,1996531,nao
+2025,comercial_leve,1,FIAT/STRADA,142891,nao
+2025,comercial_leve,2,VW/SAVEIRO,67752,nao
+2025,comercial_leve,3,FIAT/TORO,52129,nao
+2025,comercial_leve,50,IVECO/DAILY 35-180,180,nao
+2025,comercial_leve,total,,552931,nao
+2026,automovel,1,VW/POLO,104271,nao
+2026,automovel,2,VW/TERA,89536,nao
+2026,automovel,3,FIAT/ARGO,89241,nao
+2026,automovel,4,VW/T CROSS,88432,nao
+2026,automovel,5,GM/ONIX,82824,nao
+2026,automovel,50,CAOA CHERY/TIGGO 8,10676,nao
+2026,automovel,total,,2153878,nao
+2026,comercial_leve,1,FIAT/STRADA,155845,nao
+2026,comercial_leve,2,FIAT/TORO,52719,nao
+2026,comercial_leve,3,VW/SAVEIRO,47535,nao
+2026,comercial_leve,50,EFFA/V25,130,nao
+2026,comercial_leve,total,,519432,nao

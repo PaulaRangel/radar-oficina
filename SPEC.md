@@ -1,0 +1,198 @@
+# SPEC: Radar da Oficina
+
+Versão 1.0, 22/12/2026. Implementa o `PRD.md`. Em caso de conflito, pare e pergunte à Ana Paula.
+
+## 1. Fluxo
+
+```
+5 PDFs da Fenabrave ──► BRONZE (texto bruto da página de ranking)
+                           │
+                           ▼
+                        PRATA  (emplacamento por ano, categoria e modelo)
+                           │
+seeds fictícios ───────────┤
+                           ▼
+                        OURO   (saída da garantia, contraste, preparo do estoque)
+                           │
+                           ▼
+                        Streamlit (3 abas)
+```
+
+Python 3.12 e DuckDB em `data/radar.duckdb`. Tudo roda localmente.
+
+## 2. Coleta (`src/coletar.py`)
+
+O relatório de dezembro traz o acumulado do ano inteiro, então basta um PDF por ano.
+
+| ano_ref | mes_ref | parcial | URL |
+|---|---|---|---|
+| 2022 | 12 | não | https://www.fenabrave.org.br/portal/files/2022_12_2.pdf |
+| 2023 | 12 | não | https://www.fenabrave.org.br/portal/files/2023_12_2.pdf |
+| 2024 | 12 | não | https://www.fenabrave.org.br/portal/files/2024_12_02.pdf |
+| 2025 | 12 | não | https://www.fenabrave.org.br/portal/files/2025_12_02.pdf |
+| 2026 | 11 | sim | https://www.fenabrave.org.br/portal/files/2026_11_02.pdf |
+
+Regras:
+
+- **Não gerar URL por padrão.** O nome muda entre anos (`_2` e `_02`) e há exceções, como outubro de 2026. Usar a lista acima, em `seeds/fontes.csv`.
+- Salvar em `data/pdf/`. Se o arquivo já existir, não baixar de novo.
+- Intervalo de 2 segundos entre downloads, timeout de 60 segundos e 3 tentativas.
+- Validar que o conteúdo começa com `%PDF`. Se falhar, parar com mensagem clara.
+- Registrar URL, data da coleta e hash SHA-256.
+
+## 3. Extração (`src/pipeline.py`)
+
+### 3.1 Achar a página
+
+Procurar a página que contenha "Ranking dos emplacamentos acumulados até" **e** 50 posições de automóveis **e** 50 de comerciais leves. Nos cinco relatórios o rodapé indica página 7, mas não fixar esse número. O título também aparece em outras páginas, por isso ele sozinho não basta.
+
+### 3.2 Separar as categorias
+
+Automóveis e comerciais leves podem sair intercalados no texto. Separar pela posição horizontal das palavras (`extract_words` do pdfplumber), não pela ordem do texto.
+
+### 3.3 Ler cada linha
+
+Formato: posição, `MARCA/MODELO`, quantidade. **A quantidade é sempre o último número da linha.** Vários modelos terminam em número:
+
+| Texto no PDF | Modelo | Quantidade |
+|---|---|---|
+| `1º VW/POLO 140.177` | VW/POLO | 140177 |
+| `50º CAOA CHERY/TIGGO 8 10.676` | CAOA CHERY/TIGGO 8 | 10676 |
+| `50º M.BENZ/SPRINTER 417 95` | M.BENZ/SPRINTER 417 | 95 |
+| `50º IVECO/DAILY 35-180 180` | IVECO/DAILY 35-180 | 180 |
+| `50º GMC/HUMMER EV EDITION 1 15` | GMC/HUMMER EV EDITION 1 | 15 |
+
+Expressão já testada com esses casos:
+
+```python
+LINHA = r"(\d{1,2})º\s+([^/\s][^/]*?/.+?)\s+(\d{1,3}(?:\.\d{3})*)(?=\s+\d{1,2}º|\s*$)"
+```
+
+A marca é o texto antes da primeira barra. Não unificar nomes automaticamente: divergências entre anos vão para `seeds/de_para_modelo.csv`, após aprovação da Ana Paula.
+
+## 4. Modelo de dados (contrato entre os agentes)
+
+### Bronze
+
+`bronze.relatorio`: ano_ref, mes_ref, parcial, url, sha256, coletado_em, pagina, texto_bruto
+
+### Prata
+
+`prata.emplacamento`: ano_ref, mes_ref, parcial, categoria (`automovel` ou `comercial_leve`), posicao, marca, modelo, quantidade. Chave: ano_ref + categoria + posicao.
+
+`prata.total_categoria`: ano_ref, categoria, total. Valores da tabela resumo do relatório.
+
+### Seeds
+
+| Arquivo | Colunas | Natureza |
+|---|---|---|
+| `fontes.csv` | ano_ref, mes_ref, parcial, url | Real |
+| `garantia_marca.csv` | marca, anos, fonte_url, conferido_em | Real; começa só com o cabeçalho |
+| `de_para_modelo.csv` | modelo_origem, modelo_padrao | Real; começa só com o cabeçalho |
+| `estoque_ficticio.csv` | modelo, kits_estoque, os_12m, ficticio | **Fictício** |
+
+`estoque_ficticio.csv` é gerado por `src/gerar_ficticio.py`, com semente fixa (42) e 30 modelos, entre atuais e fora de linha. A coluna `ficticio` é sempre `true`.
+
+### Ouro
+
+**`ouro.saida_garantia`** (P1 e P4), para cada cenário de 3, 4 e 5 anos:
+
+```
+ano_saida = ano_ref + anos_garantia      -- só relatórios com parcial = false
+potencial = soma de quantidade com ano_saida em (2027, 2028)
+```
+
+Colunas: cenario, modelo, categoria, potencial, anos_listados, situacao, posicao. O ranking junta automóveis e comerciais leves.
+
+| Cenário | Safras usadas |
+|---|---|
+| 3 anos (padrão) | 2024 e 2025 |
+| 4 anos | 2023 e 2024 |
+| 5 anos | 2022 e 2023 |
+
+Se houver linha em `garantia_marca.csv`, ela vale para a marca somente no cenário `por_marca`. As demais marcas ficam com 3 anos. Se o prazo exigir uma safra não coletada, marcar `sem_safra` e não calcular.
+
+`situacao`: `completo` se o modelo está no top 50 das duas safras; `parcial` se está em só uma. A safra ausente é nula, **nunca zero**.
+
+**`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias.
+
+**`ouro.preparo_estoque`** (P3), só para modelos presentes nas duas bases:
+
+```
+part_demanda = potencial / soma do potencial desses modelos
+part_estoque = kits_estoque / soma dos kits desses modelos
+indice       = part_estoque / part_demanda
+```
+
+| indice | sinal |
+|---|---|
+| menor que 0,7 | reforçar |
+| de 0,7 a 1,3 | manter |
+| maior que 1,3 | rever |
+
+Modelos com estoque e sem emplacamento listado recebem `sem_dado_externo`, sem recomendação.
+
+## 5. Números de aceite
+
+Estão em `tests/aceite.csv`. **Nenhum agente altera esse arquivo.** Se um número não bater, corrija a extração ou pare e avise.
+
+Resultados esperados na camada ouro:
+
+| Verificação | Esperado |
+|---|---|
+| 3 anos, 1º ao 6º | FIAT/STRADA 287.575; VW/POLO 262.849; FIAT/ARGO 193.769; HYUNDAI/HB20 182.108; GM/ONIX 177.389; VW/T CROSS 176.827 |
+| 4 anos, FIAT/STRADA | 265.284 |
+| 5 anos, FIAT/STRADA | 233.056 |
+
+## 6. Testes (`tests/test_qualidade.py`)
+
+1. Cada relatório tem 50 automóveis e 50 comerciais leves, com posições de 1 a 50 sem falha nem repetição.
+2. A quantidade nunca aumenta de uma posição para a seguinte.
+3. A soma dos 50 não ultrapassa o total da categoria.
+4. Todos os valores de `aceite.csv` batem exatamente.
+5. Os resultados esperados da seção 5 batem exatamente.
+6. O relatório parcial de 2026 não entra em `ouro.saida_garantia`.
+7. Nenhuma safra ausente foi gravada como zero.
+8. Todo registro de estoque tem `ficticio = true`.
+9. Rodar o pipeline duas vezes gera o mesmo resultado.
+
+## 7. Aplicativo (`src/app.py`)
+
+- **Aba Resposta:** frase com o 1º colocado e o potencial; top 15 em barras horizontais; frase de contraste (P2) e tabela com as duas posições lado a lado.
+- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro.
+- **Aba Premissas e limites:** seletor de cenário, seção 7 do PRD, fontes com mês e data da coleta.
+- Frases montadas por template com valores do banco.
+- Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
+- Números no padrão brasileiro. No máximo dois gráficos por aba.
+- O app só lê a camada ouro e nunca grava no banco.
+
+## 8. Divisão do trabalho
+
+**Agente A:** Claude Code. **Agente B:** Codex ou uma segunda sessão do Claude Code.
+
+| Onda | Agente A | Agente B | Termina quando |
+|---|---|---|---|
+| 1 | `coletar.py`, seeds e `gerar_ficticio.py` | `pipeline.py`, usando as linhas da seção 3.3 até os PDFs chegarem | Os 5 PDFs são processados de ponta a ponta |
+| 2 | `test_qualidade.py` | `app.py` | Os testes passam e o app abre |
+| 3 | README | Correções apontadas na revisão | Ana Paula aprova |
+
+- Cada agente trabalha em sua própria worktree e só edita os arquivos da sua coluna. O contrato é a seção 4.
+- No fim de cada onda há merge na `main`. A onda seguinte parte da `main` atualizada.
+- Quem escreve os testes não é quem escreveu o pipeline. Se um teste falhar, A descreve a falha e B corrige.
+
+**Paradas obrigatórias para a Ana Paula:**
+
+1. Antes da onda 1: conferir `aceite.csv` abrindo os PDFs.
+2. Depois da onda 1: revisar divergências de nome de modelo.
+3. Depois da onda 2: validar o painel.
+4. Antes de publicar qualquer coisa no GitHub.
+
+## 9. Prompts de partida
+
+Agente A:
+
+> Leia AGENTS.md, PRD.md e SPEC.md. Você é o Agente A. Execute apenas a sua parte da onda 1 e pare. Liste o que fez, o que não conseguiu verificar e as dúvidas.
+
+Agente B:
+
+> Leia AGENTS.md, PRD.md e SPEC.md. Você é o Agente B. Execute apenas a sua parte da onda 1 e pare. Liste o que fez, o que não conseguiu verificar e as dúvidas.
