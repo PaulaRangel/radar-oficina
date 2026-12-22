@@ -32,9 +32,9 @@ NAO_LISTADO = "não listado"
 SEM_CADASTRO = "sem cadastro no estoque"
 MESES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 ROTULO_TIPO = {
-    "ambos": "Nos dois",
-    "so_novos": "Só novos",
-    "so_oficina": "Só oficina",
+    "ambos": "Nos\u00a0dois",
+    "so_novos": "Só\u00a0novos",
+    "so_oficina": "Só\u00a0oficina",
 }
 
 # Seção 7 do PRD.
@@ -274,25 +274,28 @@ def frase_p1(ranking: pd.DataFrame) -> str:
     )
 
 
-def frase_p2(contraste: pd.DataFrame) -> str:
+def frase_p2(contraste: pd.DataFrame, anos: list[int]) -> str:
     ambos = int((contraste["tipo"] == "ambos").sum())
     frase = (
         f"{modelos(ambos)} {'está' if ambos == 1 else 'estão'} nos dois top 20: "
         "o dos carros novos e o do potencial da oficina."
     )
+    # Só modelos completos: nos parciais, a posição real na oficina pode ser melhor.
     # Sem uma das posições não há diferença a medir.
-    dados = contraste.dropna(subset=["posicao_novos_2026", "posicao_oficina"]).copy()
+    dados = contraste[contraste["marca"] == ""]
+    dados = dados.dropna(subset=["posicao_novos_2026", "posicao_oficina"]).copy()
     dados["diferenca"] = dados["posicao_oficina"] - dados["posicao_novos_2026"]
     dados = dados.sort_values("modelo")
     novos = dados[dados["diferenca"] > 0].nlargest(1, "diferenca")
     oficina = dados[dados["diferenca"] < 0].nsmallest(1, "diferenca")
+    if len(novos) or len(oficina):
+        frase += f" As diferenças a seguir consideram só modelos listados em {enumerar(map(str, anos))}."
     for linha, sentido in ((novos, "entre os novos"), (oficina, "na oficina")):
         for m in linha.itertuples():
-            marca = f" ({m.marca})" if m.marca else ""
             frase += (
                 f" A maior diferença a favor da posição {sentido} é de {texto(m.modelo)}: "
                 f"{ordinal(m.posicao_novos_2026)} entre os novos e "
-                f"{ordinal(m.posicao_oficina)} no potencial da oficina{marca}."
+                f"{ordinal(m.posicao_oficina)} no potencial da oficina."
             )
     return frase
 
@@ -366,7 +369,7 @@ def aba_resposta(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     contraste = ouro["contraste"].merge(ranking[["modelo", "marca"]], on="modelo", how="left")
     contraste["marca"] = contraste["marca"].fillna("")
     contraste = contraste.sort_values(["posicao_oficina", "posicao_novos_2026"])
-    st.markdown(f"**{frase_p2(contraste)}**")
+    st.markdown(f"**{frase_p2(contraste, anos)}**")
     parcial = fonte[fonte["parcial"]].iloc[0]
     periodo = f"jan a {MESES[parcial['mes_ref'] - 1]}/{parcial['ano_ref']}"
     mostrar_tabela(
@@ -454,13 +457,18 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
         "fictício está abaixo da participação no potencial.",
         grupo, fonte, anos,
     )
-    grupo = estoque[
-        (estoque["sinal"] == "nao_cadastrado") & (estoque["posicao_oficina"] <= TOP)
-    ].sort_values("posicao_oficina")
+    sem_cadastro = estoque[estoque["sinal"] == "nao_cadastrado"]
+    grupo = sem_cadastro[sem_cadastro["posicao_oficina"] <= TOP].sort_values("posicao_oficina")
+    restantes = len(sem_cadastro) - len(grupo)
+    resto = (
+        f" Fora do top {TOP}, há mais {modelos(restantes)} com potencial e {SEM_CADASTRO}."
+        if restantes
+        else ""
+    )
     lista_estoque(
         "Sem cadastro no estoque",
         f"{modelos(len(grupo))} do top {TOP} de potencial {SEM_CADASTRO}: "
-        f"{enumerar(texto(m) for m in grupo['modelo'])}.",
+        f"{enumerar(texto(m) for m in grupo['modelo'])}.{resto}",
         grupo, fonte, anos, com_indice=False,
     )
     grupo = do_sinal("manter")
