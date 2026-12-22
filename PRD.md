@@ -8,7 +8,7 @@ Usar os emplacamentos já publicados pela Fenabrave para antecipar quais modelos
 
 ## 2. Contexto
 
-**Cenário fictício.** Uma rede de oficinas e autopeças de médio porte, atuante em veículos leves. A rede, seu estoque e suas ordens de serviço são inventados. Os emplacamentos são reais.
+**Cenário fictício.** A Quarta Revisão, uma rede de oficinas e autopeças de médio porte, atuante em veículos leves. O nome vem da história do projeto: com 3 anos de garantia e uma revisão por ano, a quarta é a primeira que a oficina independente pode disputar. A rede, seu estoque e suas ordens de serviço são inventados. Os emplacamentos são reais.
 
 **Problema.** A rede compra peças olhando o próprio histórico. Esse histórico mostra os carros que já chegaram, não os que vão chegar. Enquanto está na garantia, boa parte dos carros faz a manutenção na concessionária, portanto fora do radar da rede.
 
@@ -33,9 +33,9 @@ P2 sustenta o argumento do projeto: concessionária e oficina olham o mesmo dado
 2. Banco DuckDB com camadas bronze, prata e ouro.
 3. Testes de qualidade contra números conferidos no PDF.
 4. Dashboard Streamlit com três abas:
-   - **Resposta:** P1 e P2, com a conclusão escrita em frase antes de cada gráfico.
-   - **Estoque:** P3, com selo visível "estoque fictício".
-   - **Premissas e limites:** P4, fontes, datas e o que o dado não permite afirmar.
+   - **Os carros que vêm aí:** a história da rede, P1 e P2, com a conclusão escrita em frase antes de cada gráfico.
+   - **O estoque está pronto?:** P3, com selo visível "estoque fictício".
+   - **Como chegamos aqui:** P4, fontes, datas e o que o dado não permite afirmar.
 5. README com o problema, a resposta, os limites e como executar.
 
 ## 5. Critérios de sucesso

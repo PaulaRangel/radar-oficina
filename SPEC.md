@@ -226,18 +226,51 @@ Resultados esperados na camada ouro:
 
 ## 7. Aplicativo (`src/app.py`)
 
-- **Aba Resposta:** frase de P1; top 15 em barras horizontais; frase de contraste (P2) e tabela com as duas posições lado a lado.
-- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro. Depois de "reforçar", listar os modelos `nao_cadastrado` que estejam no top 15 de potencial, com o texto "sem cadastro no estoque", e informar quantos outros modelos com potencial, fora do top 15, também não têm cadastro. Um gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3. `sem_dado_externo` fica em lista separada, sem recomendação.
-- **Aba Premissas e limites:** seletor de cenário, que muda **somente esta aba**. Ela mostra o top 15 do cenário escolhido ao lado da posição no padrão, com uma frase dizendo quem lidera em cada cenário e quais modelos entram no top 15 ou saem dele. As abas Resposta e Estoque usam sempre 3 anos e dizem isso no topo. `por_marca` só aparece no seletor se existir em `ouro.saida_garantia`. A aba traz também a seção 7 do PRD e as fontes com mês e data da coleta.
-- Nas abas Resposta e Estoque, modelo `parcial` recebe a marca "potencial mínimo: fora do top 50 em [ano]". Safra ausente aparece como "não listado".
-- Frases montadas por template com valores do banco.
-- Toda visualização é precedida de uma frase de conclusão.
-- **P1:** cita os 5 primeiros, com o potencial do 1º. Modelo: "FIAT/STRADA lidera a saída da garantia em 2027 e 2028, com 287.575 veículos. Em seguida vêm VW/POLO, FIAT/ARGO, HYUNDAI/HB20 e GM/ONIX."
-- **P2:** cita quantos modelos estão nos dois top 20 e, entre os modelos completos, o de maior diferença de posição em cada sentido. A frase avisa que as diferenças consideram só modelos listados nas duas safras.
-- **P3:** cita quantos modelos têm sinal "reforçar" e os 3 de menor índice, começando por "No estoque fictício,".
-- As frases dizem "potencial", nunca "previsão" nem "demanda".
-- Todo gráfico e toda tabela trazem, logo abaixo, "Fonte: Fenabrave" e o mês dos relatórios usados naquela visualização, lidos de `ouro.fonte`. Exemplo em P1: "Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria."
-- Na aba Estoque, o selo aparece no topo, em cada gráfico **e em cada lista**. A fonte separa as origens: "Emplacamentos: Fenabrave (dado real). Estoque: fictício."
+**Leitor:** pessoa de negócio que não conhece o projeto. Sem termos de dados ou de TI: nada de "safra", "cenário padrão", "top 15" ou "índice" sem explicação.
+
+### Identidade
+
+- Rede fictícia **Quarta Revisão**, "oficinas e autopeças". Logo em `assets/`: uma roda em quatro partes, três para os anos de garantia e a quarta, em laranja, para a revisão que a oficina quer receber.
+- Faixa no topo de todas as abas com a logo e o selo "Rede fictícia, criada para este estudo".
+- Página em largura total, sempre no tema claro. Texto de 20 px; nada abaixo de 16 px. Deve funcionar também no celular.
+- Os nomes de modelo aparecem com espaço no lugar da barra (FIAT STRADA). É só apresentação: o banco mantém o nome publicado.
+
+### Abas
+
+- **Os carros que vêm aí:** a história da rede em dois parágrafos e a linha das quatro revisões; frase de P1 e os 15 primeiros em barras horizontais, ao lado de "Como ler"; frase de P2 e as duas posições lado a lado, em uma tabela por grupo (nas duas listas, só na saída da garantia, só entre os novos). Usa sempre 3 anos de garantia.
+- **O estoque está pronto?:** selo "Estoque fictício, criado para demonstração" no topo, no gráfico e em cada lista; exemplo em linguagem comum ("de cada 100 carros, 9 são POLO"), com o modelo de maior potencial entre os de sinal "reforçar"; significado de cada etiqueta; gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3; uma lista por etiqueta. Usa sempre 3 anos de garantia.
+- **Como chegamos aqui:** seletor do prazo de garantia, que muda **somente esta aba**. Mostra os 15 primeiros do prazo escolhido ao lado da posição com 3 anos, quem lidera em cada prazo e quem entra ou sai dos 15 primeiros. `por_marca` só aparece se existir em `ouro.saida_garantia`. Traz também as premissas, a seção 7 do PRD e as fontes com mês e data da coleta.
+
+### Etiquetas
+
+O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que fazer. A ordem das listas é a da tabela.
+
+| sinal | Etiqueta | Significado | O que fazer |
+|---|---|---|---|
+| `reforçar` | Reforçar | Muitos carros a caminho e pouca peça na prateleira. | Olhar primeiro na próxima compra. |
+| `nao_cadastrado` | Fora do estoque | Está entre os 15 com mais carros a caminho, e a rede não tem nenhuma peça cadastrada. | Avaliar se vale começar a comprar. |
+| `manter` | Manter | A fatia de peças acompanha a fatia de carros. | Seguir como está. |
+| `rever` | Rever | A fatia de peças é maior que a fatia de carros a caminho. | Segurar a compra e conferir o giro. |
+| `inconclusivo` | Falta informação | O carro só aparece entre os mais vendidos em um dos dois anos. O número real pode ser maior. | Não decidir só por este painel. |
+| `sem_dado_externo` | Sem comparação | Há peça na prateleira, mas o carro não está entre os mais vendidos dos dois anos. | Decidir pelo histórico da oficina. |
+
+- Em "Fora do estoque", listar os que estão entre os 15 primeiros e informar quantos outros também não têm cadastro.
+- **Kit:** conjunto de peças para uma revisão daquele modelo.
+- O índice aparece como "peças em relação aos carros": 1,0 quer dizer mesma proporção. O painel explica que ele mostra se o estoque está bem dividido, não se a quantidade total é suficiente.
+
+### Frases
+
+- Montadas por template com valores do banco. Toda visualização é precedida de uma frase de conclusão.
+- **P1:** cita os 5 primeiros, com o potencial do 1º. Modelo: "FIAT STRADA puxa a fila, com 287.575 carros saindo da garantia. Em seguida vêm VW POLO, FIAT ARGO, HYUNDAI HB20 e GM ONIX."
+- **P2:** cita quantos modelos estão nas duas listas de 20 e, entre os modelos completos, o de maior diferença de posição em cada sentido. Uma nota avisa que esses exemplos consideram só modelos listados nos dois anos.
+- **P3:** cita quantos modelos têm a etiqueta "Reforçar" e os 3 de menor índice, começando por "No estoque fictício,".
+- Nunca dizer "previsão" nem "demanda". O texto deixa claro que é o tamanho da oportunidade, não uma promessa.
+- Modelo `parcial` recebe a marca "número mínimo: fora dos 50 mais vendidos em [ano]". Safra ausente aparece como "não listado".
+
+### Fontes e formato
+
+- Todo gráfico e toda tabela trazem, logo abaixo, "Fonte: Fenabrave" e o mês dos relatórios usados naquela visualização, lidos de `ouro.fonte`. Exemplo em P1: "Dado real. Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria."
+- Na aba do estoque, a fonte separa as origens: "Carros: Fenabrave (dado real). Estoque: fictício."
 - Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
 - Números no padrão brasileiro. No máximo dois gráficos por aba.
 - O app só lê a camada ouro e nunca grava no banco.
