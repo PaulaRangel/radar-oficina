@@ -37,6 +37,7 @@ Regras:
 - **Não gerar URL por padrão.** O nome muda entre anos (`_2` e `_02`) e há exceções, como outubro de 2026. Usar a lista acima, em `seeds/fontes.csv`.
 - Salvar como `data/pdf/AAAA_MM.pdf`. Se o arquivo já existir, não baixar de novo.
 - Intervalo de 2 segundos entre downloads, timeout de 60 segundos e 3 tentativas.
+- Usar `truststore` para validar HTTPS com os certificados do sistema. Nunca desativar a verificação (`verify=False`).
 - Validar que o conteúdo começa com `%PDF`. Se falhar, parar com mensagem clara.
 - Registrar em `data/coleta.csv`: ano_ref, mes_ref, parcial, url, arquivo, sha256, coletado_em (ISO 8601).
 - Se o PDF já existir e estiver registrado, manter a linha original, inclusive `coletado_em`.

@@ -4,3 +4,4 @@ streamlit
 requests
 pdfplumber
 pytest
+truststore
