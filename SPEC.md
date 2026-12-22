@@ -227,13 +227,13 @@ Resultados esperados na camada ouro:
 ## 7. Aplicativo (`src/app.py`)
 
 - **Aba Resposta:** frase de P1; top 15 em barras horizontais; frase de contraste (P2) e tabela com as duas posições lado a lado.
-- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro. Depois de "reforçar", listar os modelos `nao_cadastrado` que estejam no top 15 de potencial, com o texto "sem cadastro no estoque". Um gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3. `sem_dado_externo` fica em lista separada, sem recomendação.
+- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro. Depois de "reforçar", listar os modelos `nao_cadastrado` que estejam no top 15 de potencial, com o texto "sem cadastro no estoque", e informar quantos outros modelos com potencial, fora do top 15, também não têm cadastro. Um gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3. `sem_dado_externo` fica em lista separada, sem recomendação.
 - **Aba Premissas e limites:** seletor de cenário, que muda **somente esta aba**. Ela mostra o top 15 do cenário escolhido ao lado da posição no padrão, com uma frase dizendo quem lidera em cada cenário e quais modelos entram no top 15 ou saem dele. As abas Resposta e Estoque usam sempre 3 anos e dizem isso no topo. `por_marca` só aparece no seletor se existir em `ouro.saida_garantia`. A aba traz também a seção 7 do PRD e as fontes com mês e data da coleta.
 - Nas abas Resposta e Estoque, modelo `parcial` recebe a marca "potencial mínimo: fora do top 50 em [ano]". Safra ausente aparece como "não listado".
 - Frases montadas por template com valores do banco.
 - Toda visualização é precedida de uma frase de conclusão.
 - **P1:** cita os 5 primeiros, com o potencial do 1º. Modelo: "FIAT/STRADA lidera a saída da garantia em 2027 e 2028, com 287.575 veículos. Em seguida vêm VW/POLO, FIAT/ARGO, HYUNDAI/HB20 e GM/ONIX."
-- **P2:** cita quantos modelos estão nos dois top 20 e o de maior diferença de posição em cada sentido.
+- **P2:** cita quantos modelos estão nos dois top 20 e, entre os modelos completos, o de maior diferença de posição em cada sentido. A frase avisa que as diferenças consideram só modelos listados nas duas safras.
 - **P3:** cita quantos modelos têm sinal "reforçar" e os 3 de menor índice, começando por "No estoque fictício,".
 - As frases dizem "potencial", nunca "previsão" nem "demanda".
 - Todo gráfico e toda tabela trazem, logo abaixo, "Fonte: Fenabrave" e o mês dos relatórios usados naquela visualização, lidos de `ouro.fonte`. Exemplo em P1: "Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria."
