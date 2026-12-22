@@ -69,6 +69,7 @@ O painel abre em `http://localhost:8501`.
 - `coletar.py` baixa os 5 relatórios da Fenabrave, com pausa entre os downloads. Os que já foram coletados não são baixados de novo.
 - `pipeline.py` lê os PDFs e monta o banco `data/radar.duckdb`.
 - O estoque fictício já vem em `seeds/`. Para gerá-lo de novo, rode `python src/gerar_ficticio.py`: o resultado é sempre o mesmo.
+
 Se o PowerShell bloquear a ativação do ambiente, pule essa linha e chame o Python dele direto:
 
 ```powershell
