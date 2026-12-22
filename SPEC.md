@@ -125,13 +125,13 @@ Colunas: cenario, modelo, categoria, potencial_2027, potencial_2028, potencial, 
 | 4 anos | 2023 e 2024 |
 | 5 anos | 2022 e 2023 |
 
-Se houver linha em `garantia_marca.csv`, ela vale para a marca somente no cenário `por_marca`. As demais marcas ficam com 3 anos. Se o prazo exigir uma safra não coletada, marcar `sem_safra` e não calcular.
+Se houver linha em `garantia_marca.csv`, ela vale para a marca somente no cenário `por_marca`. As demais marcas ficam com 3 anos. Se o prazo exigir uma safra não coletada, `situacao` recebe `sem_safra`, os potenciais e a posição ficam nulos e o modelo sai do ranking. Safra parcial, como a de 2026, conta como não coletada.
 
 `situacao`: `completo` se o modelo está no top 50 das duas safras; `parcial` se está em só uma. Na safra ausente, `potencial_2027` ou `potencial_2028` é nulo, **nunca zero**. Nos parciais, `potencial` soma só a safra listada e representa um **mínimo**. Eles permanecem no ranking, e a posição real pode ser melhor.
 
 A chave é cenario + modelo. Se um modelo aparecer em mais de uma categoria, no mesmo ano ou entre anos, parar e avisar a Ana Paula. Isso não ocorre nos cinco relatórios atuais. Empates no ranking são resolvidos pela ordem alfabética do modelo.
 
-**`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias.
+**`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias. Inclui os modelos presentes em pelo menos um dos dois top 20, e `tipo` indica em qual deles estão. As posições são as reais, mesmo fora do top 20; são nulas só quando o modelo não está listado.
 
 **`ouro.preparo_estoque`** (P3), no cenário padrão, inclui todos os modelos presentes em pelo menos uma das bases. As participações e o índice são calculados só para os modelos presentes nas duas:
 
@@ -160,6 +160,8 @@ Colunas: modelo, posicao_oficina, potencial, situacao, kits_estoque, part_demand
 Modelo fora do arquivo de estoque tem `kits_estoque` nulo, nunca zero.
 
 Modelo `parcial` só recebe `reforçar`. Se o índice for 0,7 ou maior, o sinal é `inconclusivo`, porque a demanda está subestimada.
+
+**`ouro.fonte`**: ano_ref, mes_ref, parcial, url, coletado_em. Copiada da bronze, para o painel mostrar fontes e datas lendo só a ouro.
 
 ## 5. Números de aceite
 
