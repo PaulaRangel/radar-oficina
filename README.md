@@ -106,4 +106,4 @@ Os PDFs e a base completa não estão aqui: o script de coleta baixa os relatór
 
 ---
 
-Projeto acadêmico de Ana Paula Rangel. Pós Tech Xperiun, Unifatec: atividade da última aula do semestre.
+Projeto acadêmico de Ana Paula Rangel. Pós Tech em Engenharia de Dados e IA, Xperiun e Unifatec: atividade da última aula do semestre.
