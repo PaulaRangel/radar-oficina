@@ -1,0 +1,8 @@
+# Aparência do painel (SPEC, seção 7)
+[theme]
+base = "light"
+primaryColor = "#c2410c"
+baseFontSize = 20
+
+[browser]
+gatherUsageStats = false
