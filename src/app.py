@@ -93,6 +93,7 @@ ESTILO = """
   --suave: color-mix(in srgb, var(--azul) 45%, transparent);
   --apoio: color-mix(in srgb, currentColor 75%, transparent);
   --linha: color-mix(in srgb, currentColor 18%, transparent);
+  --borda: color-mix(in srgb, currentColor 32%, transparent);
   --fundo: color-mix(in srgb, var(--azul) 9%, transparent)}
 .qr a {color: inherit}
 .qr h2 {font-size: 1.95rem; line-height: 1.2; margin: 0 0 .7rem; padding: 0; text-wrap: balance}
@@ -111,11 +112,34 @@ ESTILO = """
 .qr .duo {display: grid; gap: 1.8rem 2.4rem;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr))}
 .qr .duo > * {min-width: 0}
-.qr .listas {columns: 3 480px; column-gap: 2.4rem}
-.qr .listas > div {break-inside: avoid; padding-bottom: 1.6rem}
+.qr .etiquetas {display: grid; gap: .9rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr))}
+.qr .quadros {display: grid; gap: 1.6rem 2.4rem; grid-template-columns: minmax(0, 1fr)}
+.qr .cartao {border: 1px solid var(--borda); border-top: 5px solid var(--cor, var(--azul));
+  border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; min-width: 0}
+.qr .cartao > header {background: var(--fundo); border-bottom: 1px solid var(--borda);
+  padding: .8rem 1.2rem}
+.qr .cartao > header p {margin: .3rem 0 0; max-width: none}
+.qr .cartao > header h3 {margin: .3rem 0 0}
+.qr .cartao .corpo {padding: .5rem .6rem 0}
+.qr .cartao.grafico .corpo {padding: 1rem 1.2rem 0}
+.qr .cartao > .fonte {margin: auto 0 0; padding: .8rem 1.2rem}
+.qr .cartao tr:last-child td {border-bottom: 0}
+.qr .cartao .cabeca {margin: 0} .qr .cartao .cabeca .selo {margin-left: auto}
+.qr .cartao .cabeca .apoio {margin: 0}
+.qr .cartao.reforcar {--cor: var(--laranja)} .qr .cartao.rever {--cor: var(--azul)}
+.qr .cartao.cinza, .qr .cartao.vazado {--cor: var(--cinza)}
+@media (min-width: 1100px) {
+  .qr .quadros {grid-template-columns: repeat(2, minmax(0, 1fr))}
+  .qr .quadros.listas {grid-auto-flow: column; grid-template-rows: repeat(var(--linhas), auto)}
+  .qr .listas .cartao {display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0}
+  .qr .etiquetas {grid-template-columns: repeat(3, minmax(0, 1fr))}
+  .qr .quadros.contraste > :first-child {grid-row: span 2}
+  .qr .cartao table {table-layout: fixed} .qr .cartao th:first-child {width: 34%}
+}
 @media (min-width: 1100px) {.qr .duo.larga {grid-template-columns: 1.7fr 1fr}}
 .qr .quadro {background: var(--fundo); border-radius: 10px; padding: 1.2rem 1.4rem;
-  align-self: start}
+}
 .qr .quadro > :last-child {margin-bottom: 0}
 .qr .anos {display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem;
   text-align: center; align-self: center; line-height: 1.35; font-size: .95rem}
@@ -143,8 +167,6 @@ ESTILO = """
 .qr .escala .depois {padding-left: .15rem}
 .qr .fatia {background: var(--linha); border-radius: 4px; overflow: hidden;
   margin: .2rem 0 .8rem}
-.qr .etiquetas {display: grid; gap: .9rem;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr))}
 .qr .etiqueta {border: 1px solid var(--linha); border-radius: 10px; padding: 1rem 1.2rem}
 .qr .cabeca {display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
   margin-bottom: .5rem}
@@ -247,6 +269,14 @@ def tabela(colunas: list[str], linhas: list[list], de_texto: tuple = (0,)) -> st
     return (
         f'<div class="rolagem"><table><thead><tr>{cabeca}</tr></thead>'
         f"<tbody>{corpo}</tbody></table></div>"
+    )
+
+
+def cartao(cabeca: str, corpo: str, fonte: str, classe: str = "") -> str:
+    """Quadro com borda, cabeçalho destacado, conteúdo e fonte na base."""
+    return (
+        f'<section class="cartao {classe}"><header>{cabeca}</header>'
+        f'<div class="corpo">{corpo}</div>{fonte}</section>'
     )
 
 
@@ -378,7 +408,8 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     mostrar(historia(anos) + "<hr>")
     mostrar(f"""
     <div class="duo larga">
-    <div>{frase_p1(ranking)}{barras_potencial(ranking.head(TOP))}{texto_fonte(fonte, anos)}</div>
+    {cartao(frase_p1(ranking), barras_potencial(ranking.head(TOP)), texto_fonte(fonte, anos),
+            "grafico")}
     <div class="quadro"><h3>Como ler</h3>
       <p>Cada barra mostra quantos carros daquele modelo completam 3 anos em 2027 e 2028, no
       Brasil todo. São os {TOP} modelos com mais carros.</p>
@@ -408,20 +439,22 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
         ]
         if not linhas:
             return ""
-        return (
-            f"<h4>{GRUPOS_P2[tipo]}: {modelos(len(linhas))}</h4>{tabela(colunas, linhas)}"
-            f"{texto_fonte(fonte, [*anos, ano_novos])}<br>"
+        return cartao(
+            f'<div class="cabeca"><h4>{GRUPOS_P2[tipo]}</h4>'
+            f'<span class="apoio">{modelos(len(linhas))}</span></div>',
+            tabela(colunas, linhas),
+            texto_fonte(fonte, [*anos, ano_novos]),
         )
 
     mostrar(f"""
     <h2>Por que não olhar só os carros mais vendidos de hoje?</h2>
-    <div class="duo"><div>{frase_p2(contraste, ano_novos)}
-      <p>Quem vende carro novo olha a primeira lista. Quem conserta precisa olhar a segunda:
+    <div class="duo"><div>{frase_p2(contraste, ano_novos)}</div>
+    <div><p>Quem vende carro novo olha a primeira lista. Quem conserta precisa olhar a segunda:
       ela mostra os carros vendidos em {vendidos}, que agora se aproximam do fim da garantia.</p>
       <p class="apoio">Os exemplos consideram só modelos listados em {vendidos}. Comparamos
-      posições, não quantidades, porque {ano_novos} ainda não fechou.</p>
-      {grupo("so_oficina")}{grupo("so_novos")}</div>
-    <div>{grupo("ambos")}</div></div>""")
+      posições, não quantidades, porque {ano_novos} ainda não fechou.</p></div></div><br>
+    <div class="quadros contraste">
+    {grupo("ambos")}{grupo("so_oficina")}{grupo("so_novos")}</div>""")
 
 
 # --- Aba 2: o estoque está pronto? -------------------------------------------
@@ -453,25 +486,20 @@ def exemplo_reforcar(reforcar: pd.DataFrame) -> str:
     )
 
 
-def cabeca_etiqueta(sinal: str, quantos: int) -> str:
+def cabeca_etiqueta(sinal: str, quantos: int, selo: str = "") -> str:
     rotulo, simbolo, classe, *_ = ETIQUETAS[sinal]
     return (
         f'<div class="cabeca"><span class="icone {classe}">{simbolo}</span>'
-        f'<h4>{rotulo}</h4><span class="apoio">{modelos(quantos)}</span></div>'
+        f'<h4>{rotulo}</h4><span class="apoio">{modelos(quantos)}</span>'
+        + (f'<span class="selo">{selo}</span>' if selo else "")
+        + "</div>"
     )
 
 
 def cartoes(grupos: dict[str, pd.DataFrame]) -> str:
-    baixo, alto = decimal(LIMITE_REFORCAR, 1), decimal(LIMITE_REVER, 1)
-    regras = {
-        "reforçar": f" No gráfico: abaixo de {baixo}.",
-        "manter": f" No gráfico: de {baixo} a {alto}.",
-        "rever": f" No gráfico: acima de {alto}.",
-        "inconclusivo": " No gráfico: barra tracejada.",
-    }
     itens = "".join(
         f'<div class="etiqueta">{cabeca_etiqueta(sinal, len(grupo))}'
-        f"<p>{ETIQUETAS[sinal][3]}{regras.get(sinal, '')}</p>"
+        f"<p>{ETIQUETAS[sinal][3]}</p>"
         f"<p><b>O que fazer:</b> {ETIQUETAS[sinal][4]}</p></div>"
         for sinal, grupo in grupos.items()
     )
@@ -517,24 +545,25 @@ def lista_estoque(
     sinal: str, grupo: pd.DataFrame, fonte: pd.DataFrame, anos: list[int], extra: str
 ) -> str:
     """Lista de uma etiqueta, com selo, explicação, tabela e fonte."""
-    com_indice = bool(grupo["indice"].notna().any())
-    colunas = ["Modelo", "Carros em 2027", "Carros em 2028", "Kits (fictício)"]
-    if com_indice:
-        colunas.append("Peças em relação aos carros")
+    colunas = [
+        "Modelo", "Carros em 2027", "Carros em 2028", "Kits (fictício)",
+        "Peças em relação aos carros",
+    ]
     linhas = [
         [
             com_marca(m.modelo, m.marca),
             ou(m.potencial_2027, inteiro, NAO_LISTADO),
             ou(m.potencial_2028, inteiro, NAO_LISTADO),
             ou(m.kits_estoque, inteiro, "sem cadastro"),
-            *([decimal(m.indice)] if com_indice else []),
+            ou(m.indice, decimal, "não se aplica"),
         ]
         for m in grupo.itertuples()
     ]
-    return (
-        f"<div>{cabeca_etiqueta(sinal, len(grupo))}{selo_ficticio()}"
-        f"<p>{ETIQUETAS[sinal][3]}{extra}</p>{tabela(colunas, linhas)}"
-        f"{texto_fonte(fonte, anos, ficticio=True)}</div>"
+    return cartao(
+        f"{cabeca_etiqueta(sinal, len(grupo), SELO)}<p>{ETIQUETAS[sinal][3]}{extra}</p>",
+        tabela(colunas, linhas),
+        texto_fonte(fonte, anos, ficticio=True),
+        ETIQUETAS[sinal][2],
     )
 
 
@@ -559,18 +588,26 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     <div class="duo"><div>
       <p>Comparamos duas fatias: quanto cada modelo pesa entre os carros que saem da garantia
       e quanto pesa entre os kits de peças da rede. <b>Kit</b> é o conjunto de peças para uma
-      revisão daquele modelo.</p>
-      <p>A conta mostra se o estoque está <b>bem dividido</b>, não se a quantidade total é
-      suficiente. Ela usa só os modelos que aparecem nos dois lados.</p></div>
-    {exemplo_reforcar(reforcar)}</div><hr>""")
+      revisão daquele modelo.</p></div>
+    <div><p>A conta mostra se o estoque está <b>bem dividido</b>, não se a quantidade total é
+      suficiente. Ela usa só os modelos que aparecem nos dois lados.</p></div></div><hr>""")
 
     com_indice = estoque.dropna(subset=["indice"])
-    mostrar(f"""<div class="duo"><div><h2>O que cada etiqueta quer dizer</h2>
-      <p>O número do gráfico mostra as <b>peças em relação aos carros</b>. Quando é 1,0, o
-      modelo tem a mesma fatia nos dois lados. Com 0,5, tem metade das peças que a proporção
-      pediria. Com 2,0, tem o dobro.</p>{cartoes(grupos)}</div>
-    <div>{selo_ficticio()}{frase_p3(reforcar)}{barras_indice(com_indice)}
-      {texto_fonte(fonte, anos, ficticio=True)}</div></div><hr>""")
+    baixo, alto = decimal(LIMITE_REFORCAR, 1), decimal(LIMITE_REVER, 1)
+    mostrar(f"""<h2>O que cada etiqueta quer dizer</h2>{cartoes(grupos)}<br>
+    <div class="duo larga">
+    {cartao(selo_ficticio() + frase_p3(reforcar), barras_indice(com_indice),
+            texto_fonte(fonte, anos, ficticio=True), "grafico")}
+    <div class="quadro"><h3>Como ler</h3>
+      <p>O número mostra as <b>peças em relação aos carros</b>.</p>
+      <ul><li><b>1,0:</b> o modelo tem a mesma fatia nos dois lados.</li>
+      <li><b>0,5:</b> tem metade das peças que a proporção pediria.</li>
+      <li><b>2,0:</b> tem o dobro.</li></ul><br>
+      <h3>As linhas tracejadas</h3>
+      <p>Antes de {baixo}, a etiqueta é <b>Reforçar</b>. Entre {baixo} e {alto}, é
+      <b>Manter</b>. Depois de {alto}, é <b>Rever</b>.</p>
+      <p>Barra tracejada quer dizer <b>Falta informação</b>.</p><br>
+      {exemplo_reforcar(reforcar)}</div></div><hr>""")
 
     mais = (
         f" Fora dos {TOP} primeiros, há mais {modelos(outros)} sem cadastro."
@@ -581,7 +618,10 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
         lista_estoque(s, g, fonte, anos, mais if s == "nao_cadastrado" else "")
         for s, g in grupos.items()
     )
-    mostrar(f'<h2>Os modelos de cada etiqueta</h2><div class="listas">{listas}</div>')
+    mostrar(
+        "<h2>Os modelos de cada etiqueta</h2>"
+        f'<div class="quadros listas" style="--linhas:{(len(grupos) + 1) // 2 * 3}">{listas}</div>'
+    )
 
 
 # --- Aba 3: como chegamos aqui -----------------------------------------------

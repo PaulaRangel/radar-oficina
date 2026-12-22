@@ -233,6 +233,7 @@ Resultados esperados na camada ouro:
 - Rede fictícia **Quarta Revisão**, "oficinas e autopeças". Logo em `assets/`: uma roda em quatro partes, três para os anos de garantia e a quarta, em laranja, para a revisão que a oficina quer receber.
 - Faixa no topo de todas as abas com a logo e o selo "Rede fictícia, criada para este estudo".
 - Página em largura total, sempre no tema claro. Texto de 20 px; nada abaixo de 16 px. Deve funcionar também no celular.
+- Cada tabela e cada gráfico fica em um quadro próprio, com borda, cabeçalho destacado e fonte na base. Quadros vizinhos têm a mesma altura e tabelas do mesmo bloco têm as mesmas colunas, com a mesma largura.
 - Os nomes de modelo aparecem com espaço no lugar da barra (FIAT STRADA). É só apresentação: o banco mantém o nome publicado.
 
 ### Abas
