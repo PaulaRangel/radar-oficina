@@ -102,7 +102,7 @@ ano_saida = ano_ref + anos_garantia      -- só relatórios com parcial = false
 potencial = soma de quantidade com ano_saida em (2027, 2028)
 ```
 
-Colunas: cenario, modelo, categoria, potencial, anos_listados, situacao, posicao. O ranking junta automóveis e comerciais leves.
+Colunas: cenario, modelo, categoria, potencial_2027, potencial_2028, potencial, anos_listados, situacao, posicao. O ranking junta automóveis e comerciais leves.
 
 | Cenário | Safras usadas |
 |---|---|
@@ -112,11 +112,11 @@ Colunas: cenario, modelo, categoria, potencial, anos_listados, situacao, posicao
 
 Se houver linha em `garantia_marca.csv`, ela vale para a marca somente no cenário `por_marca`. As demais marcas ficam com 3 anos. Se o prazo exigir uma safra não coletada, marcar `sem_safra` e não calcular.
 
-`situacao`: `completo` se o modelo está no top 50 das duas safras; `parcial` se está em só uma. A safra ausente é nula, **nunca zero**.
+`situacao`: `completo` se o modelo está no top 50 das duas safras; `parcial` se está em só uma. Na safra ausente, `potencial_2027` ou `potencial_2028` é nulo, **nunca zero**. Nos parciais, `potencial` soma só a safra listada e representa um **mínimo**. Eles permanecem no ranking, e a posição real pode ser melhor.
 
 **`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias.
 
-**`ouro.preparo_estoque`** (P3), só para modelos presentes nas duas bases:
+**`ouro.preparo_estoque`** (P3), no cenário padrão, inclui todos os modelos presentes em pelo menos uma das bases. As participações e o índice são calculados só para os modelos presentes nas duas:
 
 ```
 part_demanda = potencial / soma do potencial desses modelos
@@ -130,7 +130,19 @@ indice       = part_estoque / part_demanda
 | de 0,7 a 1,3 | manter |
 | maior que 1,3 | rever |
 
-Modelos com estoque e sem emplacamento listado recebem `sem_dado_externo`, sem recomendação.
+O índice compara participações, não quantidades. Ele mostra se o estoque está bem distribuído entre os modelos, não se o volume total é suficiente. O painel deve dizer isso na aba Estoque.
+
+Colunas: modelo, posicao_oficina, potencial, situacao, kits_estoque, part_demanda, part_estoque, indice, sinal, ficticio.
+
+| Caso | sinal | indice |
+|---|---|---|
+| Nas duas bases, inclusive com `kits_estoque = 0` | conforme a tabela de sinais | calculado |
+| Com potencial, fora do arquivo de estoque | `nao_cadastrado` | nulo |
+| No arquivo de estoque, sem potencial no cenário | `sem_dado_externo` | nulo |
+
+Modelo fora do arquivo de estoque tem `kits_estoque` nulo, nunca zero.
+
+Modelo `parcial` só recebe `reforçar`. Se o índice for 0,7 ou maior, o sinal é `inconclusivo`, porque a demanda está subestimada.
 
 ## 5. Números de aceite
 
@@ -155,12 +167,16 @@ Resultados esperados na camada ouro:
 7. Nenhuma safra ausente foi gravada como zero.
 8. Todo registro de estoque tem `ficticio = true`.
 9. Rodar o pipeline duas vezes gera o mesmo resultado.
+10. Todo modelo `parcial` tem exatamente um dos potenciais anuais nulo, e nenhum recebe `manter` ou `rever`.
+11. Todo modelo `nao_cadastrado` tem `kits_estoque` e `indice` nulos.
+12. Todo modelo com potencial no cenário padrão aparece em `ouro.preparo_estoque`.
 
 ## 7. Aplicativo (`src/app.py`)
 
 - **Aba Resposta:** frase com o 1º colocado e o potencial; top 15 em barras horizontais; frase de contraste (P2) e tabela com as duas posições lado a lado.
-- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro.
+- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro. Depois de "reforçar", listar os modelos `nao_cadastrado` que estejam no top 15 de potencial, com o texto "sem cadastro no estoque".
 - **Aba Premissas e limites:** seletor de cenário, seção 7 do PRD, fontes com mês e data da coleta.
+- Nas abas Resposta e Estoque, modelo `parcial` recebe a marca "potencial mínimo: fora do top 50 em [ano]". Safra ausente aparece como "não listado".
 - Frases montadas por template com valores do banco.
 - Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
 - Números no padrão brasileiro. No máximo dois gráficos por aba.

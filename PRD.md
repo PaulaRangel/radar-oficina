@@ -22,7 +22,7 @@ Usar os emplacamentos já publicados pela Fenabrave para antecipar quais modelos
 |---|---|---|
 | P1 | Quais modelos mais devem sair da garantia em 2027 e 2028? | Externos |
 | P2 | Em que essa lista difere do ranking de carros novos mais vendidos hoje? | Externos |
-| P3 | Para quais modelos o estoque atual está abaixo ou acima da demanda esperada? | Externos + internos fictícios |
+| P3 | Em quais modelos a participação no estoque está abaixo ou acima da participação na demanda potencial? | Externos + internos fictícios |
 | P4 | A resposta muda se a garantia for de 3, 4 ou 5 anos? | Externos + premissa |
 
 P2 sustenta o argumento do projeto: concessionária e oficina olham o mesmo dado e precisam de respostas diferentes.
