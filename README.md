@@ -40,6 +40,24 @@ Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria.
 | O estoque está pronto? | Onde reforçar, manter ou rever as peças (estoque fictício) |
 | Como chegamos aqui | O que muda com 4 ou 5 anos de garantia, as premissas e as fontes |
 
+![Aba Os carros que vêm aí: ranking dos 15 modelos que mais saem da garantia em 2027 e 2028, com o FIAT STRADA em primeiro](assets/capturas/1-os-carros-que-vem-ai.png)
+
+<details>
+<summary><b>Ver a aba O estoque está pronto? (estoque fictício)</b></summary>
+
+![Aba O estoque está pronto?: significado das etiquetas e gráfico das peças em relação aos carros, com estoque fictício](assets/capturas/2-o-estoque-esta-pronto.png)
+
+</details>
+
+<details>
+<summary><b>Ver a aba Como chegamos aqui</b></summary>
+
+![Aba Como chegamos aqui: escolha do prazo de garantia, premissas e limites do dado](assets/capturas/3-como-chegamos-aqui.png)
+
+</details>
+
+As capturas mostram a parte de cima de cada aba.
+
 ## Limites
 
 - O número mede a oportunidade, não prevê atendimentos. Nem todo dono troca a concessionária pela oficina.
@@ -90,7 +108,7 @@ Os números de `tests/aceite.csv` foram conferidos por uma pessoa, abrindo os PD
 PRD.md       o que o projeto entrega e para quem
 SPEC.md      como cada parte funciona
 AGENTS.md    regras para os agentes de IA que trabalham no projeto
-assets/      logo da Quarta Revisão
+assets/      logo da Quarta Revisão e capturas do painel
 .streamlit/  aparência do painel
 seeds/       fontes, garantia, de-para e estoque fictício
 src/         coleta, estoque fictício, pipeline e painel

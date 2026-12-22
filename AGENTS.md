@@ -10,7 +10,7 @@ requirements.txt  .gitignore
 seeds/   fontes, garantia, de-para e estoque fictício (CSV)
 src/     coletar.py  gerar_ficticio.py  pipeline.py  app.py
 tests/   aceite.csv  test_qualidade.py
-assets/  logo da Quarta Revisão (SVG)
+assets/  logo da Quarta Revisão (SVG) e capturas do painel (PNG)
 .streamlit/  aparência do painel
 data/    PDFs e banco (gerados, fora do Git)
 ```
