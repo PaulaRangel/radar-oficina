@@ -140,7 +140,7 @@ A chave é cenario + modelo. Se um modelo aparecer em mais de uma categoria, no 
 
 **`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias. Inclui os modelos presentes em pelo menos um dos dois top 20, e `tipo` indica em qual deles estão. As posições são as reais, mesmo fora do top 20; são nulas só quando o modelo não está listado.
 
-O acumulado de 2026 é parcial. Por isso, P2 compara **posições**, nunca volumes. O painel não mostra quantidades de 2026 e identifica a coluna como "Posição entre os novos (jan a nov/2026)".
+O acumulado de 2026 é parcial. Por isso, P2 compara **posições**, nunca volumes. O painel não mostra quantidades de 2026 e identifica a coluna como "Entre os novos (jan a nov/2026)".
 
 **`ouro.preparo_estoque`** (P3), no cenário padrão, inclui todos os modelos presentes em pelo menos uma das bases. As participações e o índice são calculados só para os modelos presentes nas duas:
 
@@ -156,7 +156,7 @@ indice       = part_estoque / part_demanda
 | de 0,7 a 1,3 | manter |
 | maior que 1,3 | rever |
 
-O índice compara participações, não quantidades. Ele mostra se o estoque está bem distribuído entre os modelos, não se o volume total é suficiente. O painel deve dizer isso na aba Estoque.
+O índice compara participações, não quantidades. Ele mostra se o estoque está bem distribuído entre os modelos, não se o volume total é suficiente. O painel deve dizer isso na aba "O estoque está pronto?".
 
 Colunas: modelo, posicao_oficina, potencial, situacao, kits_estoque, part_demanda, part_estoque, indice, sinal, ficticio.
 
@@ -238,8 +238,8 @@ Resultados esperados na camada ouro:
 
 ### Abas
 
-- **Os carros que vêm aí:** a história da rede em dois parágrafos e a linha das quatro revisões; frase de P1 e os 15 primeiros em barras horizontais, ao lado de "Como ler"; frase de P2 e as duas posições lado a lado, em uma tabela por grupo (nas duas listas, só na saída da garantia, só entre os novos). Usa sempre 3 anos de garantia.
-- **O estoque está pronto?:** selo "Estoque fictício, criado para demonstração" no topo, no gráfico e em cada lista; exemplo em linguagem comum ("de cada 100 carros, 9 são POLO"), com o modelo de maior potencial entre os de sinal "reforçar"; significado de cada etiqueta; gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3; uma lista por etiqueta. Usa sempre 3 anos de garantia.
+- **Os carros que vêm aí:** a história da rede em dois parágrafos e a linha das quatro revisões; frase de P1 e os 15 primeiros em barras horizontais, ao lado de "Como ler", com 2027 e 2028 separados em uma tabela recolhida; frase de P2 e as duas posições lado a lado, em uma tabela por grupo (nas duas listas, só na saída da garantia, só entre os novos). Usa sempre 3 anos de garantia.
+- **O estoque está pronto?:** selo "Estoque fictício, criado para demonstração" no topo, na explicação das etiquetas, no gráfico, no exemplo e em cada lista; exemplo em linguagem comum ("De cada 100 carros a caminho, contando só os 24 modelos comparados, 9 são VW POLO."), com o modelo de maior potencial entre os de sinal "reforçar"; significado de cada etiqueta; gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3; uma lista por etiqueta. Usa sempre 3 anos de garantia.
 - **Como chegamos aqui:** seletor do prazo de garantia, que muda **somente esta aba**. Mostra os 15 primeiros do prazo escolhido ao lado da posição com 3 anos, quem lidera em cada prazo e quem entra ou sai dos 15 primeiros. `por_marca` só aparece se existir em `ouro.saida_garantia`. Traz também as premissas, a seção 7 do PRD e as fontes com mês e data da coleta.
 
 ### Etiquetas
@@ -248,14 +248,14 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 
 | sinal | Etiqueta | Significado | O que fazer |
 |---|---|---|---|
-| `reforçar` | Reforçar | Muitos carros a caminho e pouca peça na prateleira. | Olhar primeiro na próxima compra. |
+| `reforçar` | Reforçar | A fatia de peças é bem menor que a fatia de carros a caminho. | Olhar primeiro na próxima compra. |
 | `nao_cadastrado` | Fora do estoque | Está entre os 15 com mais carros a caminho, e a rede não tem nenhuma peça cadastrada. | Avaliar se vale começar a comprar. |
 | `manter` | Manter | A fatia de peças acompanha a fatia de carros. | Seguir como está. |
 | `rever` | Rever | A fatia de peças é maior que a fatia de carros a caminho. | Segurar a compra e conferir o giro. |
 | `inconclusivo` | Falta informação | O carro só aparece entre os mais vendidos em um dos dois anos. O número real pode ser maior. | Não decidir só por este painel. |
-| `sem_dado_externo` | Sem comparação | Há peça na prateleira, mas o carro não está entre os mais vendidos dos dois anos. | Decidir pelo histórico da oficina. |
+| `sem_dado_externo` | Sem comparação | Há peça na prateleira, mas o carro não está entre os mais vendidos em nenhum dos dois anos. | Decidir pelo histórico da oficina. |
 
-- Em "Fora do estoque", listar os que estão entre os 15 primeiros e informar quantos outros também não têm cadastro.
+- Em "Fora do estoque", listar os que estão entre os 15 primeiros e informar quantos outros também não têm cadastro, mesmo que a lista fique vazia.
 - **Kit:** conjunto de peças para uma revisão daquele modelo.
 - O índice aparece como "peças em relação aos carros": 1,0 quer dizer mesma proporção. O painel explica que ele mostra se o estoque está bem dividido, não se a quantidade total é suficiente.
 
@@ -266,7 +266,7 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 - **P2:** cita quantos modelos estão nas duas listas de 20 e, entre os modelos completos, o de maior diferença de posição em cada sentido. Uma nota avisa que esses exemplos consideram só modelos listados nos dois anos.
 - **P3:** cita quantos modelos têm a etiqueta "Reforçar" e os 3 de menor índice, começando por "No estoque fictício,".
 - Nunca dizer "previsão" nem "demanda". O texto deixa claro que é o tamanho da oportunidade, não uma promessa.
-- Modelo `parcial` recebe a marca "número mínimo: fora dos 50 mais vendidos em [ano]". Safra ausente aparece como "não listado".
+- Modelo `parcial` recebe a marca "número mínimo: fora dos 50 mais vendidos em [ano]". Safra ausente aparece como "não listado". Nas tabelas de P2, que mostram posições, a marca é "a posição pode ser melhor: fora dos 50 mais vendidos em [ano]".
 
 ### Fontes e formato
 
@@ -275,6 +275,10 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 - Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
 - Números no padrão brasileiro. No máximo dois gráficos por aba.
 - O app só lê a camada ouro e nunca grava no banco.
+
+### Limitação conhecida
+
+Resolver **antes de cadastrar o primeiro prazo** em `seeds/garantia_marca.csv`. No cenário `por_marca`, o painel monta a marca "número mínimo" com os anos de todas as marcas juntas, não com os da marca do modelo, e pode citar anos errados. Ele também não avisa quais modelos saem do ranking por `sem_safra`. Hoje nada disso aparece, porque o arquivo só tem o cabeçalho.
 
 ## 8. Divisão do trabalho
 
@@ -288,6 +292,7 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 
 - Cada agente trabalha em sua própria worktree e só edita os arquivos da sua coluna. O contrato é a seção 4.
 - `data/` não passa pelo Git. Quando a coleta terminar, copiar `data/pdf/` e `data/coleta.csv` da worktree do Agente A para a do Agente B. O Agente B não baixa os PDFs de novo, para que os dois usem os mesmos arquivos e hashes.
+- Na onda 2, a pedido da Ana Paula, o Agente A reescreveu o `app.py`. Na onda 3, o Agente B o revisou e aplicou as correções aprovadas por ela.
 - No fim de cada onda há merge na `main`. A onda seguinte parte da `main` atualizada.
 - Quem escreve os testes não é quem escreveu o pipeline. Se um teste falhar, A descreve a falha e B corrige.
 
