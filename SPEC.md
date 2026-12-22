@@ -140,6 +140,8 @@ A chave é cenario + modelo. Se um modelo aparecer em mais de uma categoria, no 
 
 **`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias. Inclui os modelos presentes em pelo menos um dos dois top 20, e `tipo` indica em qual deles estão. As posições são as reais, mesmo fora do top 20; são nulas só quando o modelo não está listado.
 
+O acumulado de 2026 é parcial. Por isso, P2 compara **posições**, nunca volumes. O painel não mostra quantidades de 2026 e identifica a coluna como "Posição entre os novos (jan a nov/2026)".
+
 **`ouro.preparo_estoque`** (P3), no cenário padrão, inclui todos os modelos presentes em pelo menos uma das bases. As participações e o índice são calculados só para os modelos presentes nas duas:
 
 ```
@@ -184,6 +186,28 @@ Resultados esperados na camada ouro:
 | 4 anos, FIAT/STRADA | 265.284 |
 | 5 anos, FIAT/STRADA | 233.056 |
 
+**P2:** 25 modelos, sendo 15 `ambos`, 5 `so_novos` e 5 `so_oficina`.
+
+| Modelo | Novos 2026 | Oficina | tipo |
+|---|---|---|---|
+| FIAT/STRADA | 1 | 1 | ambos |
+| VW/TERA | 3 | 34 | so_novos |
+| BYD/DOLPHIN MINI | 7 | 32 | so_novos |
+| NISSAN/KICKS | 34 | 11 | so_oficina |
+| GM/ONIX PLUS | 21 | 13 | so_oficina |
+
+**P3** (índice com tolerância de 0,001):
+
+| Modelo | indice | sinal |
+|---|---|---|
+| VW/POLO | 0,031 | reforçar |
+| FIAT/STRADA | 0,776 | manter |
+| JEEP/COMPASS | 1,315 | rever |
+| TOYOTA/YARIS HB (parcial) | 0,580 | reforçar |
+| VW/TERA (parcial) | 4,377 | inconclusivo |
+| HYUNDAI/CRETA | nulo | nao_cadastrado |
+| VW/GOL | nulo | sem_dado_externo |
+
 ## 6. Testes (`tests/test_qualidade.py`)
 
 1. Cada relatório tem 50 automóveis e 50 comerciais leves, com posições de 1 a 50 sem falha nem repetição.
@@ -198,14 +222,22 @@ Resultados esperados na camada ouro:
 10. Todo modelo `parcial` tem exatamente um dos potenciais anuais nulo, e nenhum recebe `manter` ou `rever`.
 11. Todo modelo `nao_cadastrado` tem `kits_estoque` e `indice` nulos.
 12. Todo modelo com potencial no cenário padrão aparece em `ouro.preparo_estoque`.
+13. Os resultados esperados de P2 e P3 batem.
 
 ## 7. Aplicativo (`src/app.py`)
 
-- **Aba Resposta:** frase com o 1º colocado e o potencial; top 15 em barras horizontais; frase de contraste (P2) e tabela com as duas posições lado a lado.
-- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro. Depois de "reforçar", listar os modelos `nao_cadastrado` que estejam no top 15 de potencial, com o texto "sem cadastro no estoque".
-- **Aba Premissas e limites:** seletor de cenário, seção 7 do PRD, fontes com mês e data da coleta.
+- **Aba Resposta:** frase de P1; top 15 em barras horizontais; frase de contraste (P2) e tabela com as duas posições lado a lado.
+- **Aba Estoque:** selo "Estoque fictício, criado para demonstração" no topo e em cada gráfico; lista por sinal, com "reforçar" primeiro. Depois de "reforçar", listar os modelos `nao_cadastrado` que estejam no top 15 de potencial, com o texto "sem cadastro no estoque". Um gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3. `sem_dado_externo` fica em lista separada, sem recomendação.
+- **Aba Premissas e limites:** seletor de cenário, que muda **somente esta aba**. Ela mostra o top 15 do cenário escolhido ao lado da posição no padrão, com uma frase dizendo quem lidera em cada cenário e quais modelos entram no top 15 ou saem dele. As abas Resposta e Estoque usam sempre 3 anos e dizem isso no topo. `por_marca` só aparece no seletor se existir em `ouro.saida_garantia`. A aba traz também a seção 7 do PRD e as fontes com mês e data da coleta.
 - Nas abas Resposta e Estoque, modelo `parcial` recebe a marca "potencial mínimo: fora do top 50 em [ano]". Safra ausente aparece como "não listado".
 - Frases montadas por template com valores do banco.
+- Toda visualização é precedida de uma frase de conclusão.
+- **P1:** cita os 5 primeiros, com o potencial do 1º. Modelo: "FIAT/STRADA lidera a saída da garantia em 2027 e 2028, com 287.575 veículos. Em seguida vêm VW/POLO, FIAT/ARGO, HYUNDAI/HB20 e GM/ONIX."
+- **P2:** cita quantos modelos estão nos dois top 20 e o de maior diferença de posição em cada sentido.
+- **P3:** cita quantos modelos têm sinal "reforçar" e os 3 de menor índice, começando por "No estoque fictício,".
+- As frases dizem "potencial", nunca "previsão" nem "demanda".
+- Todo gráfico e toda tabela trazem, logo abaixo, "Fonte: Fenabrave" e o mês dos relatórios usados naquela visualização, lidos de `ouro.fonte`. Exemplo em P1: "Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria."
+- Na aba Estoque, o selo aparece no topo, em cada gráfico **e em cada lista**. A fonte separa as origens: "Emplacamentos: Fenabrave (dado real). Estoque: fictício."
 - Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
 - Números no padrão brasileiro. No máximo dois gráficos por aba.
 - O app só lê a camada ouro e nunca grava no banco.
