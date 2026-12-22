@@ -73,6 +73,8 @@ LINHA = r"(\d{1,2})º\s+([^/\s][^/]*?/.+?)\s+(\d{1,3}(?:\.\d{3})*)(?=\s+\d{1,2}�
 
 A marca é o texto antes da primeira barra. Não unificar nomes automaticamente: divergências entre anos vão para `seeds/de_para_modelo.csv`, após aprovação da Ana Paula.
 
+Decisão da Ana Paula em 22/12/2026: as divergências encontradas nos cinco relatórios (como BYD/SONG, SONG PLUS e SONG PRO, ou MITSUBISHI/L200 e TRITON) são modelos distintos e ficam separadas. O de-para continua só com o cabeçalho.
+
 O de-para é aplicado **somente na ouro**, antes de qualquer soma ou ranking. A prata mantém o nome publicado, e o aceite é testado nela. Se dois nomes do mesmo ano virarem um só, somar as quantidades. O estoque fictício também passa pelo de-para.
 
 ### 3.4 Ler os totais
@@ -86,6 +88,8 @@ Não usar o acumulado do ano anterior impresso no relatório seguinte: ele pode 
 ### Bronze
 
 `bronze.relatorio`: ano_ref, mes_ref, parcial, url, sha256, coletado_em, pagina, texto_bruto
+
+`coletado_em` é texto ISO 8601 com fuso, igual ao de `data/coleta.csv`, também em `ouro.fonte`.
 
 ### Prata
 
@@ -119,6 +123,8 @@ potencial = soma de quantidade com ano_saida em (2027, 2028)
 ```
 
 Colunas: cenario, modelo, categoria, potencial_2027, potencial_2028, potencial, anos_listados, situacao, posicao. O ranking junta automóveis e comerciais leves.
+
+`cenario` é texto: `3_anos` (padrão), `4_anos`, `5_anos` e `por_marca`. O `por_marca` só existe se houver linha em `garantia_marca.csv`. `anos_listados` é texto com as safras do cenário em que o modelo aparece, em ordem crescente, como `2024, 2025`; é nulo se não houver nenhuma.
 
 | Cenário | Safras usadas |
 |---|---|
@@ -160,6 +166,8 @@ Colunas: modelo, posicao_oficina, potencial, situacao, kits_estoque, part_demand
 
 Modelo fora do arquivo de estoque tem `kits_estoque` nulo, nunca zero.
 
+`ficticio` é `true` em toda linha com registro de estoque e nulo nos modelos `nao_cadastrado`, que não têm registro.
+
 Modelo `parcial` só recebe `reforçar`. Se o índice for 0,7 ou maior, o sinal é `inconclusivo`, porque a demanda está subestimada.
 
 **`ouro.fonte`**: ano_ref, mes_ref, parcial, url, coletado_em. Copiada da bronze, para o painel mostrar fontes e datas lendo só a ouro.
@@ -185,7 +193,7 @@ Resultados esperados na camada ouro:
 5. Os resultados esperados da seção 5 batem exatamente.
 6. O relatório parcial de 2026 não entra em `ouro.saida_garantia`.
 7. Nenhuma safra ausente foi gravada como zero.
-8. Todo registro de estoque tem `ficticio = true`.
+8. Todo registro de estoque tem `ficticio = true` (em `ouro.preparo_estoque`, as linhas com `kits_estoque` preenchido).
 9. Rodar o pipeline duas vezes gera o mesmo resultado.
 10. Todo modelo `parcial` tem exatamente um dos potenciais anuais nulo, e nenhum recebe `manter` ou `rever`.
 11. Todo modelo `nao_cadastrado` tem `kits_estoque` e `indice` nulos.
