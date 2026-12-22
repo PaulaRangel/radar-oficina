@@ -27,12 +27,15 @@ ROTULO_CENARIO = {
     "por_marca": "Prazo de cada marca",
 }
 TOP = 15
+DESTAQUE = 5
 LIMITE_REFORCAR = 0.7
 LIMITE_REVER = 1.3
 
 SELO = "Estoque fictício, criado para demonstração"
 NAO_LISTADO = "não listado"
-MESES = "jan fev mar abr mai jun jul ago set out nov dez".split()
+MESES = (
+    "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"
+).split()
 GRUPOS_P2 = {
     "ambos": "Entre os 20 primeiros nas duas listas",
     "so_oficina": "Só entre os 20 que mais saem da garantia",
@@ -43,7 +46,7 @@ GRUPOS_P2 = {
 ETIQUETAS = {
     "reforçar": (
         "Reforçar", "▲", "reforcar",
-        "Muitos carros a caminho e pouca peça na prateleira.",
+        "A fatia de peças é bem menor que a fatia de carros a caminho.",
         "Olhar primeiro na próxima compra.",
     ),
     "nao_cadastrado": (
@@ -70,17 +73,17 @@ ETIQUETAS = {
     ),
     "sem_dado_externo": (
         "Sem comparação", "–", "cinza",
-        "Há peça na prateleira, mas o carro não está entre os mais vendidos dos dois anos.",
+        "Há peça na prateleira, mas o carro não está entre os mais vendidos em nenhum dos "
+        "dois anos.",
         "Decidir pelo histórico da oficina.",
     ),
 }
 
-# Seção 7 do PRD.
+# Seção 7 do PRD. O limite do ano parcial é montado em limites_do_dado.
 LIMITES = (
     "Cada ranking lista só os 50 modelos mais vendidos de cada categoria.",
     "Não há recorte regional por modelo. A leitura é nacional.",
     "Emplacamento não considera perda total, exportação nem mudança de cidade.",
-    "O acumulado de 2026 vai até novembro e não pode ser comparado com anos completos.",
     "A Fenabrave revisa números já publicados. Vale o relatório mais recente de cada ano.",
 )
 
@@ -89,13 +92,14 @@ ESTILO = """
 [data-testid="stMainBlockContainer"] {max-width: 2000px; padding: 3.4rem 2.2rem 2rem}
 [role="tab"] p {font-size: 1.1rem; font-weight: 600}
 [data-testid="stWidgetLabel"] p, [role="radiogroup"] p {font-size: 1rem}
-.qr {font-size: 1rem; line-height: 1.5; --azul: #2f7dcb; --laranja: #d9540f; --cinza: #7b8794;
+.qr {font-size: 1rem; line-height: 1.5; --azul: #1d5fa8; --laranja: #c2410c; --cinza: #7b8794;
   --suave: color-mix(in srgb, var(--azul) 45%, transparent);
   --apoio: color-mix(in srgb, currentColor 75%, transparent);
   --linha: color-mix(in srgb, currentColor 18%, transparent);
   --borda: color-mix(in srgb, currentColor 32%, transparent);
   --fundo: color-mix(in srgb, var(--azul) 9%, transparent)}
 .qr a {color: inherit}
+.qr h1 {margin: 0; padding: 0; line-height: 1}
 .qr h2 {font-size: 1.95rem; line-height: 1.2; margin: 0 0 .7rem; padding: 0; text-wrap: balance}
 .qr h3 {font-size: 1.4rem; line-height: 1.25; margin: 0 0 .5rem; padding: 0}
 .qr h4 {font-size: 1.15rem; margin: 0; padding: 0}
@@ -120,13 +124,16 @@ ESTILO = """
 .qr .cartao > header {background: var(--fundo); border-bottom: 1px solid var(--borda);
   padding: .8rem 1.2rem}
 .qr .cartao > header p {margin: .3rem 0 0; max-width: none}
-.qr .cartao > header h3 {margin: .3rem 0 0}
+.qr .cartao > header :is(h2, h3) {margin: .3rem 0 0}
 .qr .cartao .corpo {padding: .5rem .6rem 0}
 .qr .cartao.grafico .corpo {padding: 1rem 1.2rem 0}
+.qr .coluna {display: flex; flex-direction: column; gap: 1.6rem}
+.qr .coluna .quadro {flex: 1}
+.qr summary {cursor: pointer; margin-top: .8rem; font-weight: 600}
 .qr .cartao > .fonte {margin: auto 0 0; padding: .8rem 1.2rem}
 .qr .cartao tr:last-child td {border-bottom: 0}
-.qr .cartao .cabeca {margin: 0} .qr .cartao .cabeca .selo {margin-left: auto}
-.qr .cartao .cabeca .apoio {margin: 0}
+.qr .cartao > header .cabeca {margin: 0} .qr .cartao .cabeca .selo {margin-left: auto}
+.qr .cartao > header .cabeca .apoio {margin: 0}
 .qr .cartao.reforcar {--cor: var(--laranja)} .qr .cartao.rever {--cor: var(--azul)}
 .qr .cartao.cinza, .qr .cartao.vazado {--cor: var(--cinza)}
 @media (min-width: 1100px) {
@@ -187,7 +194,16 @@ ESTILO = """
 @media (max-width: 640px) {
   [data-testid="stMainBlockContainer"] {padding: 3.6rem 1rem 1.5rem}
   .qr h2 {font-size: 1.55rem} .qr.topo {padding: 1rem}
-  .qr .barra {grid-template-columns: 7.4rem 1fr 4.1rem; gap: .5rem}
+  .qr .barra {grid-template-columns: 1fr 4.1rem; gap: .1rem .5rem; padding: .35rem 0}
+  .qr .barra .nome {grid-column: 1 / -1; text-align: left}
+  .qr .barra > span:empty {display: none} .qr .limite {top: 0; bottom: 0}
+  .qr .empilha table {font-size: .85rem} .qr .empilha th {font-size: .85rem}
+  .qr .empilha tr {display: grid; grid-template-columns: repeat(var(--valores), minmax(0, 1fr));
+    border-bottom: 1px solid var(--linha)}
+  .qr .empilha :is(th, td) {border: 0; padding: .3rem .2rem}
+  .qr .empilha :is(th, td):first-child {grid-column: 1 / -1; font-size: 1rem; font-weight: 600;
+    padding-bottom: 0}
+  .qr .empilha small {font-weight: 400}
   .qr .anos b {width: 2.6rem; height: 2.6rem} .qr th, .qr td {padding: .42rem .35rem}
 }
 </style>
@@ -198,8 +214,12 @@ ESTILO = """
 
 
 @st.cache_data(show_spinner=False)
-def ler_ouro(caminho: str, _versao: float) -> dict[str, pd.DataFrame]:
-    """Lê as tabelas da ouro e fecha a conexão, para não travar o pipeline."""
+def ler_ouro(caminho: str, versao: float) -> dict[str, pd.DataFrame]:
+    """Lê as tabelas da ouro e fecha a conexão, para não travar o pipeline.
+
+    versao é a data do banco e renova o cache quando ele muda. Não pode começar com
+    sublinhado: o Streamlit ignoraria o argumento.
+    """
     with duckdb.connect(caminho, read_only=True) as con:
         return {t: con.execute(f"SELECT * FROM ouro.{t}").df() for t in TABELAS}
 
@@ -237,6 +257,8 @@ def enumerar(itens) -> str:
 
 
 def modelos(quantos: int) -> str:
+    if quantos == 0:
+        return "nenhum modelo"
     return "1 modelo" if quantos == 1 else f"{quantos} modelos"
 
 
@@ -251,7 +273,7 @@ def de_cada_cem(parte: float) -> str:
 
 
 def mostrar(conteudo: str, classe: str = "") -> None:
-    st.html(f'<div class="qr {classe}">{conteudo}</div>')
+    st.html(f'<div class="qr {classe}" lang="pt-BR">{conteudo}</div>')
 
 
 def selo_ficticio() -> str:
@@ -259,16 +281,26 @@ def selo_ficticio() -> str:
 
 
 def tabela(colunas: list[str], linhas: list[list], de_texto: tuple = (0,)) -> str:
-    """Tabela em HTML. As células já chegam seguras; de_texto alinha à esquerda."""
+    """Tabela em HTML. As células já chegam seguras; de_texto alinha à esquerda.
+
+    Com mais de 3 colunas, no celular o modelo sobe para uma linha própria (classe empilha).
+    Os papéis explícitos mantêm a leitura como tabela quando o CSS muda o display.
+    """
     classe = [' class="texto"' if i in de_texto else "" for i in range(len(colunas))]
-    cabeca = "".join(f"<th{c}>{t}</th>" for c, t in zip(classe, colunas))
+    cabeca = "".join(
+        f'<th scope="col" role="columnheader"{c}>{t}</th>' for c, t in zip(classe, colunas)
+    )
     corpo = "".join(
-        "<tr>" + "".join(f"<td{c}>{v}</td>" for c, v in zip(classe, linha)) + "</tr>"
+        '<tr role="row">'
+        + "".join(f'<td role="cell"{c}>{v}</td>' for c, v in zip(classe, linha))
+        + "</tr>"
         for linha in linhas
     )
+    empilha = "empilha" if len(colunas) > 3 else ""
     return (
-        f'<div class="rolagem"><table><thead><tr>{cabeca}</tr></thead>'
-        f"<tbody>{corpo}</tbody></table></div>"
+        f'<div class="rolagem {empilha}" style="--valores:{len(colunas) - 1}">'
+        f'<table role="table"><thead role="rowgroup"><tr role="row">{cabeca}</tr></thead>'
+        f'<tbody role="rowgroup">{corpo}</tbody></table></div>'
     )
 
 
@@ -280,13 +312,17 @@ def cartao(cabeca: str, corpo: str, fonte: str, classe: str = "") -> str:
     )
 
 
-def com_marca(modelo: str, marca: str) -> str:
-    return nome(modelo) + (f"<small>{marca}</small>" if marca else "")
+def com_marca(modelo: str, marca: str, aviso: str = "número mínimo") -> str:
+    return nome(modelo) + (f"<small>{aviso}: {marca}</small>" if marca else "")
+
+
+def mes_curto(mes: int) -> str:
+    return MESES[mes - 1][:3]
 
 
 def meses_fonte(fonte: pd.DataFrame, anos) -> list[str]:
     linhas = fonte[fonte["ano_ref"].isin(list(anos))].sort_values("ano_ref")
-    return [f"{MESES[f.mes_ref - 1]}/{f.ano_ref}" for f in linhas.itertuples()]
+    return [f"{mes_curto(f.mes_ref)}/{f.ano_ref}" for f in linhas.itertuples()]
 
 
 def texto_fonte(fonte: pd.DataFrame, anos, ficticio: bool = False) -> str:
@@ -316,12 +352,12 @@ def safras(saida: pd.DataFrame, cenario: str) -> list[int]:
 
 
 def marca_parcial(situacao, anos_listados, anos_cenario) -> str:
-    """Marca exigida nos modelos que aparecem em só um dos anos."""
+    """Marca dos modelos que aparecem em só um dos anos; com_marca põe o aviso antes."""
     if situacao != "parcial":
         return ""
     listados = {int(ano) for ano in anos_listados.split(",")}
     ausentes = [str(ano) for ano in anos_cenario if ano not in listados]
-    return f"número mínimo: fora dos 50 mais vendidos em {enumerar(ausentes)}"
+    return f"fora dos 50 mais vendidos em {enumerar(ausentes)}"
 
 
 # --- Aba 1: os carros que vêm aí ---------------------------------------------
@@ -337,7 +373,7 @@ def historia(anos: list[int]) -> str:
       <b>ainda vão chegar</b>.</p>
       <p>Durante a garantia, muita gente faz a revisão na concessionária. Quando ela termina,
       o dono pode escolher outra oficina. E os carros que saem da garantia em 2027 e 2028 já
-      estão na rua: foram vendidos em {vendidos}.</p>
+      foram vendidos, em {vendidos}.</p>
     </div>
     <div class="anos">
       <div><b>1</b>1º ano<br>na garantia</div>
@@ -348,7 +384,7 @@ def historia(anos: list[int]) -> str:
 
 
 def frase_p1(ranking: pd.DataFrame) -> str:
-    primeiro, *demais = ranking.head(5).itertuples()
+    primeiro, *demais = ranking.head(DESTAQUE).itertuples()
     minimo = "ao menos " if primeiro.situacao == "parcial" else ""
     return (
         f"<h3>{nome(primeiro.modelo)} puxa a fila, com {minimo}"
@@ -361,16 +397,31 @@ def barras_potencial(top: pd.DataFrame) -> str:
     maior = top["potencial"].max()
     linhas = []
     for i, m in enumerate(top.itertuples()):
-        em_2027 = ou(m.potencial_2027, inteiro, NAO_LISTADO)
-        em_2028 = ou(m.potencial_2028, inteiro, NAO_LISTADO)
         linhas.append(
-            f'<div class="barra" title="{nome(m.modelo)}. Em 2027: {em_2027}. '
-            f'Em 2028: {em_2028}."><span class="nome">{com_marca(m.modelo, m.marca)}</span>'
-            f'<span class="trilho"><i class="{"azul" if i < 5 else ""}" '
+            f'<div class="barra"><span class="nome">{com_marca(m.modelo, m.marca)}</span>'
+            f'<span class="trilho"><i class="{"azul" if i < DESTAQUE else ""}" '
             f'style="width:{m.potencial / maior * 100:.1f}%"></i></span>'
             f"<b>{inteiro(m.potencial)}</b></div>"
         )
     return "".join(linhas)
+
+
+def tabela_por_ano(top: pd.DataFrame) -> str:
+    """2027 e 2028 em texto, recolhidos para não carregar o gráfico."""
+    linhas = [
+        [
+            com_marca(m.modelo, m.marca),
+            ou(m.potencial_2027, inteiro, NAO_LISTADO),
+            ou(m.potencial_2028, inteiro, NAO_LISTADO),
+            inteiro(m.potencial),
+        ]
+        for m in top.itertuples()
+    ]
+    return (
+        "<details><summary>Ver 2027 e 2028 separados</summary>"
+        + tabela(["Modelo", "Em 2027", "Em 2028", "Nos dois anos"], linhas)
+        + "</details>"
+    )
 
 
 def maiores_diferencas(contraste: pd.DataFrame) -> list:
@@ -405,14 +456,16 @@ def frase_p2(contraste: pd.DataFrame, ano_novos: int) -> str:
 def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     fonte = ouro["fonte"]
     vendidos = enumerar(map(str, anos))
+    top = ranking.head(TOP)
     mostrar(historia(anos) + "<hr>")
     mostrar(f"""
     <div class="duo larga">
-    {cartao(frase_p1(ranking), barras_potencial(ranking.head(TOP)), texto_fonte(fonte, anos),
-            "grafico")}
+    {cartao(frase_p1(ranking), barras_potencial(top) + tabela_por_ano(top),
+            texto_fonte(fonte, anos), "grafico")}
     <div class="quadro"><h3>Como ler</h3>
       <p>Cada barra mostra quantos carros daquele modelo completam 3 anos em 2027 e 2028, no
-      Brasil todo. São os {TOP} modelos com mais carros.</p>
+      Brasil todo. São os {TOP} modelos com mais carros. Os {DESTAQUE} primeiros, citados na
+      frase, estão em azul mais forte.</p>
       <p>É o tamanho da oportunidade, não uma promessa: nem todo dono troca a concessionária
       pela oficina.</p>
       <h3>Por que 3 anos?</h3>
@@ -423,15 +476,20 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     contraste = ouro["contraste"].merge(ranking[["modelo", "marca"]], on="modelo", how="left")
     contraste["marca"] = contraste["marca"].fillna("")
     contraste = contraste.sort_values(["posicao_oficina", "posicao_novos_2026"])
-    parcial = fonte[fonte["parcial"]].iloc[0]
-    ano_novos = int(parcial["ano_ref"])
-    periodo = f"jan a {MESES[parcial['mes_ref'] - 1]}/{ano_novos}"
+    recente = fonte.sort_values("ano_ref").iloc[-1]
+    ano_novos = int(recente["ano_ref"])
+    if recente["parcial"]:
+        periodo = f"jan a {mes_curto(recente['mes_ref'])}/{ano_novos}"
+        motivo = f"{ano_novos} ainda não fechou"
+    else:
+        periodo = str(ano_novos)
+        motivo = f"a primeira lista cobre só {ano_novos} e a segunda soma {vendidos}"
     colunas = ["Modelo", f"Entre os novos ({periodo})", "Na saída da garantia (2027 e 2028)"]
 
     def grupo(tipo: str) -> str:
         linhas = [
             [
-                com_marca(m.modelo, m.marca),
+                com_marca(m.modelo, m.marca, "a posição pode ser melhor"),
                 ou(m.posicao_novos_2026, ordinal, NAO_LISTADO),
                 ou(m.posicao_oficina, ordinal, NAO_LISTADO),
             ]
@@ -452,7 +510,7 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     <div><p>Quem vende carro novo olha a primeira lista. Quem conserta precisa olhar a segunda:
       ela mostra os carros vendidos em {vendidos}, que agora se aproximam do fim da garantia.</p>
       <p class="apoio">Os exemplos consideram só modelos listados em {vendidos}. Comparamos
-      posições, não quantidades, porque {ano_novos} ainda não fechou.</p></div></div><br>
+      posições, não quantidades, porque {motivo}.</p></div></div><br>
     <div class="quadros contraste">
     {grupo("ambos")}{grupo("so_oficina")}{grupo("so_novos")}</div>""")
 
@@ -460,7 +518,7 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
 # --- Aba 2: o estoque está pronto? -------------------------------------------
 
 
-def exemplo_reforcar(reforcar: pd.DataFrame) -> str:
+def exemplo_reforcar(reforcar: pd.DataFrame, comparados: int, origem: str) -> str:
     """Explica a conta com o modelo de maior potencial entre os de sinal reforçar."""
     if reforcar.empty:
         return ""
@@ -471,18 +529,22 @@ def exemplo_reforcar(reforcar: pd.DataFrame) -> str:
         f'style="width:{parte * 100:.1f}%"></i></span></div>'
         for frase, parte, cor in (
             (
-                f"De cada 100 carros a caminho, {de_cada_cem(m['part_demanda'])} {modelo}",
+                f"De cada 100 carros a caminho, contando só os {comparados} modelos comparados, "
+                f"{de_cada_cem(m['part_demanda'])} {modelo}.",
                 m["part_demanda"], "azul",
             ),
             (
-                f"De cada 100 kits na prateleira, {de_cada_cem(m['part_estoque'])} para {modelo}",
+                f"De cada 100 kits na prateleira, {de_cada_cem(m['part_estoque'])} para {modelo}.",
                 m["part_estoque"], "reforcar",
             ),
         )
     )
-    return (
-        f"<div><h3>Exemplo: {modelo}</h3>{fatias}<p>A fatia de carros é maior que a de "
-        "peças. Por isso, ele recebe a etiqueta <b>Reforçar</b>.</p></div>"
+    conclusao = (
+        f"<p>Peças em relação aos carros: <b>{decimal(m['indice'])}</b>. Como fica abaixo de "
+        f"{decimal(LIMITE_REFORCAR, 1)}, a etiqueta é <b>Reforçar</b>.</p>"
+    )
+    return cartao(
+        f"{selo_ficticio()}<h3>Exemplo: {modelo}</h3>", fatias + conclusao, origem, "grafico"
     )
 
 
@@ -559,9 +621,10 @@ def lista_estoque(
         ]
         for m in grupo.itertuples()
     ]
+    corpo = tabela(colunas, linhas) if linhas else "<p>Nenhum modelo nesta lista.</p>"
     return cartao(
         f"{cabeca_etiqueta(sinal, len(grupo), SELO)}<p>{ETIQUETAS[sinal][3]}{extra}</p>",
-        tabela(colunas, linhas),
+        corpo,
         texto_fonte(fonte, anos, ficticio=True),
         ETIQUETAS[sinal][2],
     )
@@ -580,7 +643,10 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     fora = grupos["nao_cadastrado"]
     grupos["nao_cadastrado"] = fora[fora["posicao_oficina"] <= TOP]
     outros = len(fora) - len(grupos["nao_cadastrado"])
-    grupos = {s: g for s, g in grupos.items() if len(g)}
+    # "Fora do estoque" continua na tela se só houver modelos fora dos primeiros.
+    grupos = {
+        s: g for s, g in grupos.items() if len(g) or (s == "nao_cadastrado" and outros)
+    }
     reforcar = estoque[estoque["sinal"] == "reforçar"]
 
     mostrar(f"""{selo_ficticio()}
@@ -594,11 +660,13 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
 
     com_indice = estoque.dropna(subset=["indice"])
     baixo, alto = decimal(LIMITE_REFORCAR, 1), decimal(LIMITE_REVER, 1)
-    mostrar(f"""<h2>O que cada etiqueta quer dizer</h2>{cartoes(grupos)}<br>
+    origem = texto_fonte(fonte, anos, ficticio=True)
+    mostrar(f"""{cartao(selo_ficticio() + "<h2>O que cada etiqueta quer dizer</h2>",
+                        cartoes(grupos), origem, "grafico")}<br>
     <div class="duo larga">
     {cartao(selo_ficticio() + frase_p3(reforcar), barras_indice(com_indice),
-            texto_fonte(fonte, anos, ficticio=True), "grafico")}
-    <div class="quadro"><h3>Como ler</h3>
+            origem, "grafico")}
+    <div class="coluna"><div class="quadro"><h3>Como ler</h3>
       <p>O número mostra as <b>peças em relação aos carros</b>.</p>
       <ul><li><b>1,0:</b> o modelo tem a mesma fatia nos dois lados.</li>
       <li><b>0,5:</b> tem metade das peças que a proporção pediria.</li>
@@ -606,11 +674,12 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
       <h3>As linhas tracejadas</h3>
       <p>Antes de {baixo}, a etiqueta é <b>Reforçar</b>. Entre {baixo} e {alto}, é
       <b>Manter</b>. Depois de {alto}, é <b>Rever</b>.</p>
-      <p>Barra tracejada quer dizer <b>Falta informação</b>.</p><br>
-      {exemplo_reforcar(reforcar)}</div></div><hr>""")
+      <p>Barra tracejada quer dizer <b>Falta informação</b>.</p></div>
+    {exemplo_reforcar(reforcar, len(com_indice), origem)}</div></div><hr>""")
 
     mais = (
-        f" Fora dos {TOP} primeiros, há mais {modelos(outros)} sem cadastro."
+        f" Fora dos {TOP} primeiros, há {'mais ' if len(grupos['nao_cadastrado']) else ''}"
+        f"{modelos(outros)} sem cadastro."
         if outros
         else ""
     )
@@ -629,6 +698,16 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
 
 def prazo(cenario: str) -> str:
     return "o prazo de cada marca" if cenario == "por_marca" else ROTULO_CENARIO[cenario]
+
+
+def limites_do_dado(fonte: pd.DataFrame) -> list[str]:
+    """Seção 7 do PRD. O limite do ano parcial só aparece se o relatório for parcial."""
+    parciais = [
+        f"O acumulado de {f.ano_ref} vai até {MESES[f.mes_ref - 1]} e não pode ser comparado "
+        "com anos completos."
+        for f in fonte[fonte["parcial"]].itertuples()
+    ]
+    return [*LIMITES[:-1], *parciais, LIMITES[-1]]
 
 
 def frase_lideres(saida: pd.DataFrame, cenarios: list[str]) -> str:
@@ -669,7 +748,12 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
     existentes = set(saida["cenario"])
     cenarios = [c for c in ROTULO_CENARIO if c in existentes]
 
-    mostrar("<h2>E se a garantia for de 4 ou 5 anos?</h2>")
+    todas = {ano for c in cenarios for ano in safras(saida, c)}
+    mostrar(
+        "<h2>E se a garantia for de 4 ou 5 anos?</h2>"
+        + frase_lideres(saida, cenarios)
+        + texto_fonte(fonte, todas)
+    )
     cenario = st.radio(
         "Prazo de garantia (muda somente esta aba)",
         cenarios,
@@ -697,12 +781,12 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
     ]
     if cenario != CENARIO_PADRAO:
         colunas.append("Posição com 3 anos")
-    todas = {ano for c in cenarios for ano in safras(saida, c)}
-    limites = "".join(f"<li>{limite}</li>" for limite in LIMITES)
-    mostrar(f"""<div class="duo"><div>{frase_lideres(saida, cenarios)}
-      {frase_mudancas(escolhido, padrao, cenario)}{tabela(colunas, linhas)}
-      <p class="fonte">A tabela usa os carros vendidos em {enumerar(map(str, anos))}. A frase
-      sobre quem lidera usa todos os anos citados na fonte.</p>{texto_fonte(fonte, todas)}</div>
+    limites = "".join(f"<li>{limite}</li>" for limite in limites_do_dado(fonte))
+    garantia = "" if cenario == "por_marca" else " de garantia"
+    titulo = f"<h3>Os {TOP} primeiros com {prazo(cenario)}{garantia}</h3>"
+    mostrar(f"""<div class="duo">
+    {cartao(titulo + frase_mudancas(escolhido, padrao, cenario), tabela(colunas, linhas),
+            texto_fonte(fonte, anos))}
     <div class="quadro"><h3>O que fizemos</h3><ul>
         <li>Lemos os relatórios públicos da Fenabrave, a federação das concessionárias, com os
         carros emplacados em cada ano.</li>
@@ -723,18 +807,19 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
     linhas = [
         [
             mes,
-            f"Parcial, jan a {MESES[f.mes_ref - 1]}" if f.parcial else "Ano completo",
+            f"Parcial, jan a {mes_curto(f.mes_ref)}" if f.parcial else "Ano completo",
             data,
             f'<a href="{escape(f.url)}" target="_blank" rel="noopener">Abrir o PDF</a>',
         ]
         for mes, data, f in zip(meses, datas, relatorios.itertuples())
     ]
-    mostrar(
+    cabeca = (
         f"<h3>De onde vêm os números</h3><p>São {len(relatorios)} relatórios da Fenabrave, de "
         f"{meses[0]} a {meses[-1]}, coletados em {enumerar(dict.fromkeys(datas))}.</p>"
-        + tabela(["Relatório", "Período", "Coletado em", "Endereço"], linhas, (0, 1, 2, 3))
-        + texto_fonte(fonte, fonte["ano_ref"])
     )
+    colunas = ["Relatório", "Período", "Coletado em", "Endereço"]
+    corpo = tabela(colunas, linhas, (0, 1, 2, 3))
+    mostrar(cartao(cabeca, corpo, texto_fonte(fonte, fonte["ano_ref"])))
 
 
 def main() -> None:
@@ -744,8 +829,8 @@ def main() -> None:
     st.html(ESTILO)
     logo = base64.b64encode(LOGO.read_bytes()).decode()
     mostrar(
-        f'<img src="data:image/svg+xml;base64,{logo}" '
-        'alt="Quarta Revisão, oficinas e autopeças">'
+        f'<h1><img src="data:image/svg+xml;base64,{logo}" '
+        'alt="Quarta Revisão, oficinas e autopeças"></h1>'
         '<span class="selo">Rede fictícia, criada para este estudo</span>',
         "topo",
     )

@@ -4,5 +4,8 @@ base = "light"
 primaryColor = "#c2410c"
 baseFontSize = 20
 
+[client]
+toolbarMode = "viewer"  # esconde o botão "Deploy"
+
 [browser]
 gatherUsageStats = false
