@@ -35,10 +35,12 @@ O relatório de dezembro traz o acumulado do ano inteiro, então basta um PDF po
 Regras:
 
 - **Não gerar URL por padrão.** O nome muda entre anos (`_2` e `_02`) e há exceções, como outubro de 2026. Usar a lista acima, em `seeds/fontes.csv`.
-- Salvar em `data/pdf/`. Se o arquivo já existir, não baixar de novo.
+- Salvar como `data/pdf/AAAA_MM.pdf`. Se o arquivo já existir, não baixar de novo.
 - Intervalo de 2 segundos entre downloads, timeout de 60 segundos e 3 tentativas.
 - Validar que o conteúdo começa com `%PDF`. Se falhar, parar com mensagem clara.
-- Registrar URL, data da coleta e hash SHA-256.
+- Registrar em `data/coleta.csv`: ano_ref, mes_ref, parcial, url, arquivo, sha256, coletado_em (ISO 8601).
+- Se o PDF já existir e estiver registrado, manter a linha original, inclusive `coletado_em`.
+- `pipeline.py` lê os metadados desse arquivo e recalcula o hash. Se faltar registro ou o hash divergir, parar com mensagem clara.
 
 ## 3. Extração (`src/pipeline.py`)
 
@@ -70,6 +72,14 @@ LINHA = r"(\d{1,2})º\s+([^/\s][^/]*?/.+?)\s+(\d{1,3}(?:\.\d{3})*)(?=\s+\d{1,2}�
 
 A marca é o texto antes da primeira barra. Não unificar nomes automaticamente: divergências entre anos vão para `seeds/de_para_modelo.csv`, após aprovação da Ana Paula.
 
+O de-para é aplicado **somente na ouro**, antes de qualquer soma ou ranking. A prata mantém o nome publicado, e o aceite é testado nela. Se dois nomes do mesmo ano virarem um só, somar as quantidades. O estoque fictício também passa pelo de-para.
+
+### 3.4 Ler os totais
+
+Usar a primeira página que contenha "Resumo Mensal" e linhas iniciadas por `A) Autos` e `B) Com. Leves`. O total é o **terceiro número** da linha, o acumulado do ano. Exemplo: em `A) Autos 164.169 158.766 1.576.960 156.101 ...`, o total é 1576960.
+
+Não usar o acumulado do ano anterior impresso no relatório seguinte: ele pode ter sido revisado. Se faltar uma das linhas, parar.
+
 ## 4. Modelo de dados (contrato entre os agentes)
 
 ### Bronze
@@ -91,7 +101,12 @@ A marca é o texto antes da primeira barra. Não unificar nomes automaticamente:
 | `de_para_modelo.csv` | modelo_origem, modelo_padrao | Real; começa só com o cabeçalho |
 | `estoque_ficticio.csv` | modelo, kits_estoque, os_12m, ficticio | **Fictício** |
 
-`estoque_ficticio.csv` é gerado por `src/gerar_ficticio.py`, com semente fixa (42) e 30 modelos, entre atuais e fora de linha. A coluna `ficticio` é sempre `true`.
+`estoque_ficticio.csv` é gerado por `src/gerar_ficticio.py`, com semente fixa (42) e 30 modelos em lista fixa no código, com nomes iguais aos dos relatórios:
+
+- 24 listados em 2024 ou 2025, deixando 2 modelos do top 15 do cenário padrão fora de propósito, para demonstrar `nao_cadastrado`;
+- 6 listados em 2022 ou 2023 e ausentes em 2024 e 2025: VW/GOL, VW/VOYAGE, RENAULT/SANDERO, RENAULT/LOGAN, FIAT/SIENA e GM/CRUZE SEDAN.
+
+`kits_estoque` é um inteiro sorteado de 0 a 200, e `os_12m`, de 0 a 600, sem relação com o potencial. `os_12m` é só informativo. A coluna `ficticio` é sempre `true`.
 
 ### Ouro
 
@@ -113,6 +128,8 @@ Colunas: cenario, modelo, categoria, potencial_2027, potencial_2028, potencial, 
 Se houver linha em `garantia_marca.csv`, ela vale para a marca somente no cenário `por_marca`. As demais marcas ficam com 3 anos. Se o prazo exigir uma safra não coletada, marcar `sem_safra` e não calcular.
 
 `situacao`: `completo` se o modelo está no top 50 das duas safras; `parcial` se está em só uma. Na safra ausente, `potencial_2027` ou `potencial_2028` é nulo, **nunca zero**. Nos parciais, `potencial` soma só a safra listada e representa um **mínimo**. Eles permanecem no ranking, e a posição real pode ser melhor.
+
+A chave é cenario + modelo. Se um modelo aparecer em mais de uma categoria, no mesmo ano ou entre anos, parar e avisar a Ana Paula. Isso não ocorre nos cinco relatórios atuais. Empates no ranking são resolvidos pela ordem alfabética do modelo.
 
 **`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias.
 
@@ -193,6 +210,7 @@ Resultados esperados na camada ouro:
 | 3 | README | Correções apontadas na revisão | Ana Paula aprova |
 
 - Cada agente trabalha em sua própria worktree e só edita os arquivos da sua coluna. O contrato é a seção 4.
+- `data/` não passa pelo Git. Quando a coleta terminar, copiar `data/pdf/` e `data/coleta.csv` da worktree do Agente A para a do Agente B. O Agente B não baixa os PDFs de novo, para que os dois usem os mesmos arquivos e hashes.
 - No fim de cada onda há merge na `main`. A onda seguinte parte da `main` atualizada.
 - Quem escreve os testes não é quem escreveu o pipeline. Se um teste falhar, A descreve a falha e B corrige.
 
