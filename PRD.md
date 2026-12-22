@@ -69,8 +69,9 @@ Login, nuvem, machine learning, preço de peças, veículos pesados, motos e cru
 A Fenabrave é uma entidade privada, e o rodapé do site reserva todos os direitos. Por isso:
 
 - citar "Fonte: Fenabrave" e o mês do relatório em toda visualização;
-- não versionar PDFs nem a base extraída no GitHub;
-- pedir autorização à Fenabrave antes de publicar a base ou colocar o painel no ar.
+- não versionar PDFs nem a base extraída no GitHub. A exceção é `tests/aceite.csv`, com 60 números usados nos testes.
+
+Uso acadêmico, sem fim comercial, só com relatórios públicos. Não usar dados do DMP (Dados de Mercado Personalizado) nem de acesso restrito. Uso comercial exige autorização da Fenabrave.
 
 ## 10. O que pode ir para o LinkedIn
 

@@ -100,10 +100,10 @@ data/        PDFs e banco (gerados na sua máquina, fora do Git)
 
 ## Uso da fonte
 
-Os emplacamentos são da Fenabrave, que reserva os direitos sobre os relatórios. Por isso, os PDFs e a base extraída ficam fora deste repositório. Aqui há só alguns resultados, citados nos documentos, e uma amostra de 60 números, usada nos testes.
+Os dados de emplacamento são da Fenabrave, publicados em [fenabrave.org.br](https://www.fenabrave.org.br). Este projeto tem finalidade acadêmica, sem fim comercial.
 
-Publicar a base ou colocar o painel no ar depende de autorização da Fenabrave. Ao usar qualquer número, cite "Fonte: Fenabrave" e o mês do relatório.
+Os PDFs e a base completa não estão aqui: o script de coleta baixa os relatórios da fonte oficial. O repositório traz só alguns resultados, citados nos documentos, e uma amostra de 60 números, usada nos testes. Ao usar qualquer número, cite "Fonte: Fenabrave" e o mês do relatório.
 
 ---
 
-Projeto de Ana Paula Rangel, More Analytics.
+Projeto acadêmico de Ana Paula Rangel. Pós Tech Xperiun, Unifatec: atividade da última aula do semestre.
