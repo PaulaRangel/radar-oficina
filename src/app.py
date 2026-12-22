@@ -534,7 +534,8 @@ def exemplo_reforcar(reforcar: pd.DataFrame, comparados: int, origem: str) -> st
                 m["part_demanda"], "azul",
             ),
             (
-                f"De cada 100 kits na prateleira, {de_cada_cem(m['part_estoque'])} para {modelo}.",
+                f"De cada 100 kits na prateleira, contando só os {comparados} modelos comparados, "
+                f"{de_cada_cem(m['part_estoque'])} para {modelo}.",
                 m["part_estoque"], "reforcar",
             ),
         )
