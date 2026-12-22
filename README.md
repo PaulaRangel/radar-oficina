@@ -2,7 +2,7 @@
 
 # Radar da Oficina
 
-Usa os emplacamentos publicados pela Fenabrave para antecipar quais carros saem da garantia em 2027 e 2028, e compara essa lista com o estoque de uma rede de oficinas.
+Usa os emplacamentos publicados pela Fenabrave para antecipar quais carros saem da garantia em 2027 e 2028, e compara essa lista com o estoque de uma rede fictícia de oficinas.
 
 > **O que é real e o que é fictício.** Os emplacamentos são reais. A rede Quarta Revisão, seu estoque e suas ordens de serviço são inventados para este estudo.
 
@@ -12,7 +12,7 @@ Uma rede de oficinas compra peças olhando os carros que já atendeu. Esse hist�
 
 Durante a garantia, boa parte dos carros faz a revisão na concessionária. Quando ela termina, o dono pode escolher outra oficina. Com 3 anos de garantia e uma revisão por ano, a quarta revisão é a primeira que a oficina independente pode disputar. Daí o nome da rede.
 
-E o carro que sai da garantia em 2027 já está na rua: foi emplacado em 2024.
+E o carro que sai da garantia em 2027 já foi vendido, em 2024.
 
 ## A resposta
 
@@ -28,7 +28,7 @@ Com 3 anos de garantia, estes são os modelos com mais carros saindo dela em 202
 
 Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria.
 
-- **A lista não é a mesma dos carros novos.** Dos 20 primeiros, 15 aparecem nas duas. O NISSAN KICKS é o 34º entre os novos de 2026 e o 11º na saída da garantia. O BYD DOLPHIN é o 20º entre os novos e o 47º na saída. Fonte: Fenabrave, dez/2024, dez/2025 e nov/2026.
+- **A lista não é a mesma dos carros novos.** Dos 20 primeiros, 15 aparecem nas duas. O NISSAN KICKS é o 34º entre os novos de 2026 e o 11º na saída da garantia. O BYD DOLPHIN é o 20º entre os novos e o 47º na saída. São as maiores diferenças entre os modelos listados em 2024 e 2025. Fonte: Fenabrave, dez/2024, dez/2025 e nov/2026.
 - **O prazo da garantia muda a ordem, mas não o líder.** O FIAT STRADA é o primeiro com 3, 4 ou 5 anos. Fonte: Fenabrave, dez/2022 a dez/2025.
 - **O estoque é uma demonstração.** O painel compara a fatia de cada modelo entre os carros com a fatia dele entre as peças. Como o estoque é inventado, a diferença encontrada também é.
 
@@ -69,7 +69,15 @@ O painel abre em `http://localhost:8501`.
 - `coletar.py` baixa os 5 relatórios da Fenabrave, com pausa entre os downloads. Os que já foram coletados não são baixados de novo.
 - `pipeline.py` lê os PDFs e monta o banco `data/radar.duckdb`.
 - O estoque fictício já vem em `seeds/`. Para gerá-lo de novo, rode `python src/gerar_ficticio.py`: o resultado é sempre o mesmo.
-- Se o PowerShell bloquear a ativação do ambiente, troque `python` por `.venv\Scripts\python.exe` e, nos dois últimos comandos, use `.venv\Scripts\python.exe -m pytest tests` e `.venv\Scripts\python.exe -m streamlit run src/app.py`.
+Se o PowerShell bloquear a ativação do ambiente, pule essa linha e chame o Python dele direto:
+
+```powershell
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe src/coletar.py
+.venv\Scripts\python.exe src/pipeline.py
+.venv\Scripts\python.exe -m pytest tests
+.venv\Scripts\python.exe -m streamlit run src/app.py
+```
 
 ## Como o número é conferido
 
@@ -82,6 +90,7 @@ PRD.md       o que o projeto entrega e para quem
 SPEC.md      como cada parte funciona
 AGENTS.md    regras para os agentes de IA que trabalham no projeto
 assets/      logo da Quarta Revisão
+.streamlit/  aparência do painel
 seeds/       fontes, garantia, de-para e estoque fictício
 src/         coleta, estoque fictício, pipeline e painel
 tests/       números de aceite e testes de qualidade
@@ -90,7 +99,9 @@ data/        PDFs e banco (gerados na sua máquina, fora do Git)
 
 ## Uso da fonte
 
-Os emplacamentos são da Fenabrave, que reserva os direitos sobre os relatórios. Por isso, os PDFs e a base extraída não estão neste repositório. Ao usar qualquer número, cite "Fonte: Fenabrave" e o mês do relatório.
+Os emplacamentos são da Fenabrave, que reserva os direitos sobre os relatórios. Por isso, os PDFs e a base extraída ficam fora deste repositório. Aqui há só alguns resultados, citados nos documentos, e uma amostra de 60 números, usada nos testes.
+
+Publicar a base ou colocar o painel no ar depende de autorização da Fenabrave. Ao usar qualquer número, cite "Fonte: Fenabrave" e o mês do relatório.
 
 ---
 
