@@ -18,7 +18,7 @@ seeds fictícios ───────────┤
                         Streamlit (3 abas)
 ```
 
-Python 3.12 e DuckDB em `data/radar.duckdb`. Tudo roda localmente.
+Python 3.12 e DuckDB em `data/radar.duckdb`. Coleta, extração e cálculo rodam localmente. Só a ouro é copiada para a nuvem, para abrir o painel sem terminal (seção 10).
 
 ## 2. Coleta (`src/coletar.py`)
 
@@ -274,7 +274,7 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 - Na aba do estoque, a fonte separa as origens: "Carros: Fenabrave (dado real). Estoque: fictício."
 - Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
 - Números no padrão brasileiro. No máximo dois gráficos por aba.
-- O app só lê a camada ouro e nunca grava no banco.
+- O app só lê a camada ouro e nunca grava no banco. Se `data/radar.duckdb` existir, lê dele; se não, lê a cópia no Supabase (seção 10).
 
 ### Limitação conhecida
 
@@ -312,3 +312,21 @@ Agente A:
 Agente B:
 
 > Leia AGENTS.md, PRD.md e SPEC.md. Você é o Agente B. Execute apenas a sua parte da onda 1 e pare. Liste o que fez, o que não conseguiu verificar e as dúvidas.
+
+## 10. Publicação na nuvem
+
+Aprovada pela Ana Paula em 22/12/2026.
+
+```
+data/radar.duckdb (ouro) ──► src/publicar.py ──► Supabase (radar_oficina) ──► Streamlit Community Cloud
+```
+
+- **Supabase:** projeto `radar-expansao`, schema `radar_oficina`, separado das tabelas do Radar de Expansão e fora da API pública. A estrutura está em `sql/radar_oficina.sql`.
+- **Tabelas:** as 4 da ouro, com as colunas e os tipos da seção 4, mais `ordem`, que guarda a ordem das linhas e não chega ao painel. Bronze e prata nunca saem do computador.
+- **Usuários:** `radar_oficina_leitura` só lê as 4 tabelas e é o único usado pelo painel. `radar_oficina_carga` lê, insere e apaga linhas nelas e só é usado por `publicar.py`.
+- **Credenciais:** em `.streamlit/secrets.toml`, fora do Git, no modelo de `.streamlit/secrets.toml.example`. No Streamlit Cloud entra **somente** o bloco `[supabase_leitura]`.
+- **`src/ouro.py`:** lê a ouro do DuckDB ou do Supabase. As linhas do Supabase passam por um DuckDB em memória com os mesmos tipos, para que nulos e tipos cheguem iguais ao painel.
+- **`src/publicar.py`:** substitui as 4 tabelas em uma única transação, lê de volta com o usuário de leitura e compara com o DuckDB. Se houver diferença, termina com erro. Rodar só quando os dados mudarem, depois dos testes.
+- **Cache:** na nuvem, o painel relê os dados a cada hora.
+- **App:** privado, só para convidados, com Python 3.12 e arquivo `src/app.py`.
+- **Pausas:** o Streamlit hiberna o app após 12 horas sem visitas. O plano gratuito do Supabase pausa projetos com pouco uso em 7 dias; para voltar, reative o projeto no painel do Supabase. Enquanto isso, o app avisa que os dados não estão disponíveis.

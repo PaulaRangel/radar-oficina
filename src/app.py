@@ -1,6 +1,6 @@
 """Painel da Quarta Revisão, a rede fictícia do Radar da Oficina (SPEC, seção 7).
 
-Lê somente a camada ouro de data/radar.duckdb, em modo somente leitura.
+Lê somente a camada ouro: de data/radar.duckdb ou, na nuvem, da cópia no Supabase.
 As conclusões são montadas por template com valores do banco.
 """
 
@@ -9,15 +9,16 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
-import duckdb
 import pandas as pd
+import psycopg
 import streamlit as st
+
+import ouro as ouro_dados
 
 RAIZ = Path(__file__).resolve().parent.parent
 BANCO = RAIZ / "data" / "radar.duckdb"
 LOGO = RAIZ / "assets" / "logo-negativo.svg"
 SIMBOLO = RAIZ / "assets" / "simbolo.svg"
-TABELAS = ("saida_garantia", "contraste", "preparo_estoque", "fonte")
 
 CENARIO_PADRAO = "3_anos"
 ROTULO_CENARIO = {
@@ -214,14 +215,30 @@ ESTILO = """
 
 
 @st.cache_data(show_spinner=False)
-def ler_ouro(caminho: str, versao: float) -> dict[str, pd.DataFrame]:
-    """Lê as tabelas da ouro e fecha a conexão, para não travar o pipeline.
-
-    versao é a data do banco e renova o cache quando ele muda. Não pode começar com
+def ler_ouro_local(caminho: str, versao: float) -> dict[str, pd.DataFrame]:
+    """versao é a data do banco e renova o cache quando ele muda. Não pode começar com
     sublinhado: o Streamlit ignoraria o argumento.
     """
-    with duckdb.connect(caminho, read_only=True) as con:
-        return {t: con.execute(f"SELECT * FROM ouro.{t}").df() for t in TABELAS}
+    return ouro_dados.ler_local(caminho)
+
+
+@st.cache_data(show_spinner="Carregando os dados...", ttl="1h")
+def ler_ouro_nuvem() -> dict[str, pd.DataFrame]:
+    return ouro_dados.ler_nuvem(dict(st.secrets["supabase_leitura"]))
+
+
+def ler_ouro() -> dict[str, pd.DataFrame]:
+    """Lê do DuckDB, se existir, ou da cópia no Supabase. Sem dados, avisa e para."""
+    if BANCO.exists():
+        return ler_ouro_local(str(BANCO), BANCO.stat().st_mtime)
+    try:
+        return ler_ouro_nuvem()
+    except (FileNotFoundError, KeyError):  # sem credencial
+        st.error("Banco não encontrado. Rode antes: python src/pipeline.py")
+    except (psycopg.Error, LookupError) as erro:
+        print(f"Falha ao ler o Supabase: {erro}")  # só no log do app
+        st.error("Os dados não estão disponíveis agora. Tente de novo em alguns minutos.")
+    st.stop()
 
 
 # --- Formatação --------------------------------------------------------------
@@ -835,10 +852,7 @@ def main() -> None:
         '<span class="selo">Rede fictícia, criada para este estudo</span>',
         "topo",
     )
-    if not BANCO.exists():
-        st.error("Banco não encontrado. Rode antes: python src/pipeline.py")
-        st.stop()
-    ouro = ler_ouro(str(BANCO), BANCO.stat().st_mtime)
+    ouro = ler_ouro()
 
     saida = ouro["saida_garantia"]
     anos = safras(saida, CENARIO_PADRAO)

@@ -62,7 +62,7 @@ P2 sustenta o argumento do projeto: concessionária e oficina olham o mesmo dado
 
 ## 8. Fora do escopo
 
-Login, nuvem, machine learning, preço de peças, veículos pesados, motos e cruzamento com o Radar de Expansão.
+Login próprio, coleta ou processamento na nuvem, machine learning, preço de peças, veículos pesados, motos e cruzamento com o Radar de Expansão.
 
 ## 9. Uso da fonte
 
@@ -70,6 +70,8 @@ A Fenabrave é uma entidade privada, e o rodapé do site reserva todos os direit
 
 - citar "Fonte: Fenabrave" e o mês do relatório em toda visualização;
 - não versionar PDFs nem a base extraída no GitHub. A exceção é `tests/aceite.csv`, com 60 números usados nos testes.
+
+O painel também pode ser aberto pela internet, em um app privado, só para convidados. A nuvem recebe apenas as tabelas de resultado: os PDFs, o texto extraído e os rankings completos ficam no computador da Ana Paula.
 
 Uso acadêmico, sem fim comercial, só com relatórios públicos. Não usar dados do DMP (Dados de Mercado Personalizado) nem de acesso restrito. Uso comercial exige autorização da Fenabrave.
 

@@ -98,6 +98,18 @@ Se o PowerShell bloquear a ativação do ambiente, pule essa linha e chame o Pyt
 .venv\Scripts\python.exe -m streamlit run src/app.py
 ```
 
+## Painel na nuvem
+
+O painel também roda no Streamlit Community Cloud, em um app privado, só para convidados. Ele lê uma cópia das tabelas de resultado no Supabase, com um usuário que só tem permissão de leitura. Os PDFs e a base completa não saem do computador.
+
+Quando os dados mudarem, rode os testes e atualize a cópia:
+
+```powershell
+python src/publicar.py
+```
+
+As credenciais ficam em `.streamlit/secrets.toml`, fora do Git. O modelo está em `.streamlit/secrets.toml.example`, e os detalhes, na seção 10 da SPEC.
+
 ## Como o número é conferido
 
 Os números de `tests/aceite.csv` foram conferidos por uma pessoa, abrindo os PDFs. Os testes comparam o banco com esses valores e checam a leitura dos rankings, as contas e a marcação do que é fictício.
@@ -109,9 +121,10 @@ PRD.md       o que o projeto entrega e para quem
 SPEC.md      como cada parte funciona
 AGENTS.md    regras para os agentes de IA que trabalham no projeto
 assets/      logo da Quarta Revisão e capturas do painel
-.streamlit/  aparência do painel
+.streamlit/  aparência do painel e modelo das credenciais
 seeds/       fontes, garantia, de-para e estoque fictício
-src/         coleta, estoque fictício, pipeline e painel
+src/         coleta, estoque fictício, pipeline, publicação e painel
+sql/         estrutura das tabelas no Supabase
 tests/       números de aceite e testes de qualidade
 data/        PDFs e banco (gerados na sua máquina, fora do Git)
 ```
