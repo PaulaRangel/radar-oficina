@@ -20,12 +20,12 @@ BANCO = RAIZ / "data" / "radar.duckdb"
 LOGO = RAIZ / "assets" / "logo-negativo.svg"
 SIMBOLO = RAIZ / "assets" / "simbolo.svg"
 
-CENARIO_PADRAO = "3_anos"
+CENARIO_PADRAO = "por_modelo"
 ROTULO_CENARIO = {
+    "por_modelo": "Prazo de cada modelo",
     "3_anos": "3 anos",
     "4_anos": "4 anos",
     "5_anos": "5 anos",
-    "por_marca": "Prazo de cada marca",
 }
 TOP = 15
 DESTAQUE = 5
@@ -34,6 +34,8 @@ LIMITE_REVER = 1.3
 
 SELO = "Estoque fictício, criado para demonstração"
 NAO_LISTADO = "não listado"
+NA_GARANTIA = "na garantia até depois de 2028"
+PRAZOS_URL = "https://github.com/PaulaRangel/radar-oficina/blob/main/seeds/garantia.csv"
 MESES = (
     "janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"
 ).split()
@@ -68,14 +70,14 @@ ETIQUETAS = {
     ),
     "inconclusivo": (
         "Falta informação", "?", "vazado",
-        "O carro só aparece entre os mais vendidos em um dos dois anos. O número real "
+        "O carro só aparece entre os mais vendidos em um dos anos da conta. O número real "
         "pode ser maior.",
         "Não decidir só por este painel.",
     ),
     "sem_dado_externo": (
         "Sem comparação", "–", "cinza",
-        "Há peça na prateleira, mas o carro não está entre os mais vendidos em nenhum dos "
-        "dois anos.",
+        "Há peça na prateleira, mas o carro continua na garantia depois de 2028 ou não está "
+        "entre os mais vendidos nos anos da conta.",
         "Decidir pelo histórico da oficina.",
     ),
 }
@@ -368,13 +370,16 @@ def safras(saida: pd.DataFrame, cenario: str) -> list[int]:
     return sorted({int(ano) for lista in listas for ano in lista.split(",")})
 
 
-def marca_parcial(situacao, anos_listados, anos_cenario) -> str:
-    """Marca dos modelos que aparecem em só um dos anos; com_marca põe o aviso antes."""
+def marca_parcial(situacao, anos_ausentes) -> str:
+    """Marca dos modelos com ano de venda fora da lista; com_marca põe o aviso antes."""
     if situacao != "parcial":
         return ""
-    listados = {int(ano) for ano in anos_listados.split(",")}
-    ausentes = [str(ano) for ano in anos_cenario if ano not in listados]
-    return f"fora dos 50 mais vendidos em {enumerar(ausentes)}"
+    return f"fora dos 50 mais vendidos em {enumerar(anos_ausentes.split(', '))}"
+
+
+def tempo(anos_garantia: str) -> str:
+    """'5' vira '5 anos'; '3, 5' vira '3 e 5 anos'."""
+    return f"{enumerar(anos_garantia.split(', '))} anos"
 
 
 # --- Aba 1: os carros que vêm aí ---------------------------------------------
@@ -397,6 +402,8 @@ def historia(anos: list[int]) -> str:
       <div><b>2</b>2º ano<br>na garantia</div>
       <div><b>3</b>3º ano<br>fim da garantia</div>
       <div class="quarta"><b>4</b>A próxima revisão pode ser aqui</div>
+      <p class="apoio" style="grid-column: 1 / -1; margin: .6rem auto 0">Exemplo com 3 anos de
+      garantia. Com 5 anos, a primeira revisão fora dela é a sexta.</p>
     </div></div>"""
 
 
@@ -415,7 +422,8 @@ def barras_potencial(top: pd.DataFrame) -> str:
     linhas = []
     for i, m in enumerate(top.itertuples()):
         linhas.append(
-            f'<div class="barra"><span class="nome">{com_marca(m.modelo, m.marca)}</span>'
+            f'<div class="barra"><span class="nome">{com_marca(m.modelo, m.marca)}'
+            f"<small>garantia de {tempo(m.anos_garantia)}</small></span>"
             f'<span class="trilho"><i class="{"azul" if i < DESTAQUE else ""}" '
             f'style="width:{m.potencial / maior * 100:.1f}%"></i></span>'
             f"<b>{inteiro(m.potencial)}</b></div>"
@@ -428,6 +436,7 @@ def tabela_por_ano(top: pd.DataFrame) -> str:
     linhas = [
         [
             com_marca(m.modelo, m.marca),
+            tempo(m.anos_garantia),
             ou(m.potencial_2027, inteiro, NAO_LISTADO),
             ou(m.potencial_2028, inteiro, NAO_LISTADO),
             inteiro(m.potencial),
@@ -436,7 +445,7 @@ def tabela_por_ano(top: pd.DataFrame) -> str:
     ]
     return (
         "<details><summary>Ver 2027 e 2028 separados</summary>"
-        + tabela(["Modelo", "Em 2027", "Em 2028", "Nos dois anos"], linhas)
+        + tabela(["Modelo", "Garantia", "Em 2027", "Em 2028", "Nos dois anos"], linhas)
         + "</details>"
     )
 
@@ -467,6 +476,12 @@ def frase_p2(contraste: pd.DataFrame, ano_novos: int) -> str:
         "da garantia."
         for m in maiores_diferencas(contraste)
     ]
+    presos = contraste[contraste["na_garantia"]].nsmallest(1, "posicao_novos_2026")
+    exemplos += [
+        f"O {nome(m.modelo)}, <b>{ordinal(m.posicao_novos_2026)}</b> entre os novos, nem "
+        "aparece na segunda lista: a garantia dele vai além de 2028."
+        for m in presos.itertuples()
+    ]
     return frase + (f"<p>{' '.join(exemplos)}</p>" if exemplos else "")
 
 
@@ -480,18 +495,22 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     {cartao(frase_p1(ranking), barras_potencial(top) + tabela_por_ano(top),
             texto_fonte(fonte, anos), "grafico")}
     <div class="quadro"><h3>Como ler</h3>
-      <p>Cada barra mostra quantos carros daquele modelo completam 3 anos em 2027 e 2028, no
+      <p>Cada barra mostra quantos carros daquele modelo saem da garantia em 2027 e 2028, no
       Brasil todo. São os {TOP} modelos com mais carros. Os {DESTAQUE} primeiros, citados na
       frase, estão em azul mais forte.</p>
       <p>É o tamanho da oportunidade, não uma promessa: nem todo dono troca a concessionária
       pela oficina.</p>
-      <h3>Por que 3 anos?</h3>
-      <p>É o prazo de garantia que adotamos para todos os modelos. Na prática, ele varia por
-      marca. Em <b>Como chegamos aqui</b> dá para ver o que muda com 4 ou 5 anos.</p></div>
+      <h3>Cada modelo com o seu prazo</h3>
+      <p>Quem tem 3 anos de garantia e sai dela em 2027 foi vendido em 2024. Quem tem 5 anos foi
+      vendido em 2022. Por isso a conta usa o prazo que valia para cada modelo no ano da venda.
+      Em <b>Como chegamos aqui</b> dá para ver o que mudaria com um prazo igual para todos.</p></div>
     </div><hr>""")
 
     contraste = ouro["contraste"].merge(ranking[["modelo", "marca"]], on="modelo", how="left")
     contraste["marca"] = contraste["marca"].fillna("")
+    saida = ouro["saida_garantia"]
+    presos = saida[(saida["cenario"] == CENARIO_PADRAO) & (saida["situacao"] == "na_garantia")]
+    contraste["na_garantia"] = contraste["modelo"].isin(presos["modelo"])
     contraste = contraste.sort_values(["posicao_oficina", "posicao_novos_2026"])
     recente = fonte.sort_values("ano_ref").iloc[-1]
     ano_novos = int(recente["ano_ref"])
@@ -508,7 +527,7 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
             [
                 com_marca(m.modelo, m.marca, "a posição pode ser melhor"),
                 ou(m.posicao_novos_2026, ordinal, NAO_LISTADO),
-                ou(m.posicao_oficina, ordinal, NAO_LISTADO),
+                ou(m.posicao_oficina, ordinal, NA_GARANTIA if m.na_garantia else NAO_LISTADO),
             ]
             for m in contraste[contraste["tipo"] == tipo].itertuples()
         ]
@@ -526,7 +545,8 @@ def aba_carros(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
     <div class="duo"><div>{frase_p2(contraste, ano_novos)}</div>
     <div><p>Quem vende carro novo olha a primeira lista. Quem conserta precisa olhar a segunda:
       ela mostra os carros vendidos em {vendidos}, que agora se aproximam do fim da garantia.</p>
-      <p class="apoio">Os exemplos consideram só modelos listados em {vendidos}. Comparamos
+      <p class="apoio">Nas comparações de posição, os exemplos usam só modelos listados em todos
+      os anos da conta. Comparamos
       posições, não quantidades, porque {motivo}.</p></div></div><br>
     <div class="quadros contraste">
     {grupo("ambos")}{grupo("so_oficina")}{grupo("so_novos")}</div>""")
@@ -715,7 +735,9 @@ def aba_estoque(ouro: dict, ranking: pd.DataFrame, anos: list[int]) -> None:
 
 
 def prazo(cenario: str) -> str:
-    return "o prazo de cada marca" if cenario == "por_marca" else ROTULO_CENARIO[cenario]
+    if cenario == CENARIO_PADRAO:
+        return "o prazo de cada modelo"
+    return ROTULO_CENARIO[cenario]
 
 
 def limites_do_dado(fonte: pd.DataFrame) -> list[str]:
@@ -748,7 +770,10 @@ def frase_lideres(saida: pd.DataFrame, cenarios: list[str]) -> str:
 
 def frase_mudancas(escolhido: pd.DataFrame, padrao: pd.DataFrame, cenario: str) -> str:
     if cenario == CENARIO_PADRAO:
-        return "<p>Este é o prazo usado nas outras abas. Escolha 4 ou 5 anos para comparar.</p>"
+        return (
+            "<p>É a conta usada nas outras abas. Escolha 3, 4 ou 5 anos para ver o que mudaria "
+            "com um prazo igual para todos.</p>"
+        )
     atuais, antes = escolhido.head(TOP)["modelo"], padrao.head(TOP)["modelo"]
     entram = [nome(m) for m in atuais if m not in set(antes)]
     saem = [nome(m) for m in antes if m not in set(atuais)]
@@ -768,7 +793,7 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
 
     todas = {ano for c in cenarios for ano in safras(saida, c)}
     mostrar(
-        "<h2>E se a garantia for de 4 ou 5 anos?</h2>"
+        "<h2>E se a garantia fosse igual para todos?</h2>"
         + frase_lideres(saida, cenarios)
         + texto_fonte(fonte, todas)
     )
@@ -784,7 +809,8 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
     anos = safras(saida, cenario)
     linhas = [
         [
-            com_marca(m.modelo, marca_parcial(m.situacao, m.anos_listados, anos)),
+            com_marca(m.modelo, marca_parcial(m.situacao, m.anos_ausentes)),
+            tempo(m.anos_garantia),
             inteiro(m.potencial),
             ordinal(m.posicao),
             *([] if cenario == CENARIO_PADRAO
@@ -794,13 +820,14 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
     ]
     colunas = [
         "Modelo",
+        "Garantia",
         "Carros que saem da garantia em 2027 e 2028",
         f"Posição com {prazo(cenario)}",
     ]
     if cenario != CENARIO_PADRAO:
-        colunas.append("Posição com 3 anos")
+        colunas.append("Posição com o prazo de cada modelo")
     limites = "".join(f"<li>{limite}</li>" for limite in limites_do_dado(fonte))
-    garantia = "" if cenario == "por_marca" else " de garantia"
+    garantia = "" if cenario == CENARIO_PADRAO else " de garantia"
     titulo = f"<h3>Os {TOP} primeiros com {prazo(cenario)}{garantia}</h3>"
     mostrar(f"""<div class="duo">
     {cartao(titulo + frase_mudancas(escolhido, padrao, cenario), tabela(colunas, linhas),
@@ -808,12 +835,21 @@ def aba_premissas(ouro: dict, padrao: pd.DataFrame) -> None:
     <div class="quadro"><h3>O que fizemos</h3><ul>
         <li>Lemos os relatórios públicos da Fenabrave, a federação das concessionárias, com os
         carros emplacados em cada ano.</li>
-        <li>Somamos o prazo da garantia ao ano do emplacamento. Carro de 2024 com 3 anos de
-        garantia sai dela em 2027.</li>
+        <li>Pesquisamos o prazo de garantia de cada modelo e o ano em que ele mudou. A
+        <a href="{PRAZOS_URL}" target="_blank" rel="noopener">lista, com as fontes</a>, é
+        pública.</li>
+        <li>Somamos esse prazo ao ano do emplacamento. Carro de 2024 com 3 anos de garantia sai
+        dela em 2027.</li>
         <li>Comparamos o resultado com o estoque de uma rede inventada para este estudo.</li></ul>
       <hr><h3>O que assumimos</h3><ul>
-        <li>A garantia é contada do ano do emplacamento. É uma simplificação: o prazo varia por
-        marca e modelo.</li>
+        <li>A garantia é contada do ano do emplacamento. Quando o prazo mudou no meio do ano, vale
+        o que cobriu a maior parte dele.</li>
+        <li>O prazo é o de uso particular. Para empresas, táxi e aplicativo, ele pode ser menor ou
+        ter limite de quilometragem.</li>
+        <li>Extensões que dependem de revisão na concessionária, como a da Toyota, não entram. A
+        exceção é a Jeep: os carros de 2022 e 2023 contam com 5 anos, somando a garantia ampliada
+        que a marca concedeu.</li>
+        <li>Modelo sem prazo confirmado, como vans e caminhões leves, fica fora da lista.</li>
         <li>Sair da garantia não significa ir para a oficina independente. O número mede a
         oportunidade.</li>
         <li>A linha das quatro revisões supõe uma revisão por ano.</li></ul>
@@ -859,7 +895,7 @@ def main() -> None:
     padrao = saida[(saida["cenario"] == CENARIO_PADRAO) & saida["posicao"].notna()]
     padrao = padrao.sort_values("posicao").reset_index(drop=True)
     padrao["marca"] = [
-        marca_parcial(m.situacao, m.anos_listados, anos) for m in padrao.itertuples()
+        marca_parcial(m.situacao, m.anos_ausentes) for m in padrao.itertuples()
     ]
 
     carros, estoque, premissas = st.tabs(

@@ -16,6 +16,8 @@ create table radar_oficina.saida_garantia (
     anos_listados text,
     situacao text,
     posicao integer,
+    anos_garantia text,
+    anos_ausentes text,
     primary key (cenario, modelo)
 );
 

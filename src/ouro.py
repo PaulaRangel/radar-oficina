@@ -12,6 +12,7 @@ TABELAS = {
         "cenario": "VARCHAR", "modelo": "VARCHAR", "categoria": "VARCHAR",
         "potencial_2027": "BIGINT", "potencial_2028": "BIGINT", "potencial": "BIGINT",
         "anos_listados": "VARCHAR", "situacao": "VARCHAR", "posicao": "INTEGER",
+        "anos_garantia": "VARCHAR", "anos_ausentes": "VARCHAR",
     },
     "contraste": {
         "modelo": "VARCHAR", "posicao_novos_2026": "INTEGER",

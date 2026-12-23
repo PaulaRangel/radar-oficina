@@ -30,8 +30,8 @@ PROCESSOS = 4  # PDFs lidos ao mesmo tempo
 
 ANOS_SAIDA = (2027, 2028)
 CENARIOS = {"3_anos": 3, "4_anos": 4, "5_anos": 5}
-CENARIO_PADRAO = "3_anos"
-CENARIO_POR_MARCA = "por_marca"
+CENARIO_PADRAO = "por_modelo"  # prazo de cada modelo, em seeds/garantia.csv
+ANOS_VENDA = (2010, 2028)  # anos de venda testados ao procurar quem sai na janela
 ANO_NOVOS = 2026
 TOP_CONTRASTE = 20
 
@@ -104,14 +104,34 @@ def ler_de_para():
 
 
 def ler_garantia():
-    linhas = ler_csv(SEEDS / "garantia_marca.csv")
-    exigir_unicos([x["marca"] for x in linhas], "garantia_marca.csv")
+    """Lê os prazos: (marca, modelo, ano_de, ano_ate, anos). Modelo nulo vale para a marca."""
+    linhas = ler_csv(SEEDS / "garantia.csv")
+    if not linhas:
+        raise ErroPipeline("garantia.csv: nenhum prazo cadastrado")
+    prazos = []
     for x in linhas:
+        alvo = x["modelo"] or x["marca"]
         if not re.fullmatch(r"[1-9]\d*", x["anos"] or ""):
-            raise ErroPipeline(f"garantia_marca.csv: prazo inválido em {x['marca']}")
+            raise ErroPipeline(f"garantia.csv: prazo inválido em {alvo}")
+        if any(x[c] and not re.fullmatch(r"\d{4}", x[c]) for c in ("ano_de", "ano_ate")):
+            raise ErroPipeline(f"garantia.csv: vigência inválida em {alvo}")
+        if x["modelo"] and x["modelo"].split("/")[0] != x["marca"]:
+            raise ErroPipeline(f"garantia.csv: {alvo} não é da marca {x['marca']}")
         if not x["fonte_url"] or not x["conferido_em"]:
-            raise ErroPipeline(f"garantia_marca.csv: {x['marca']} sem fonte registrada")
-    return [(x["marca"], int(x["anos"])) for x in linhas]
+            raise ErroPipeline(f"garantia.csv: {alvo} sem fonte registrada")
+        prazos.append(
+            (
+                x["marca"], x["modelo"] or None, int(x["ano_de"] or 0),
+                int(x["ano_ate"] or 9999), int(x["anos"]),
+            )
+        )
+    for i, (marca, modelo, de, ate, _) in enumerate(prazos):
+        if de > ate or any(
+            (marca, modelo) == outro[:2] and de <= outro[3] and outro[2] <= ate
+            for outro in prazos[i + 1 :]
+        ):
+            raise ErroPipeline(f"garantia.csv: vigências em conflito em {modelo or marca}")
+    return prazos
 
 
 def ler_estoque():
@@ -283,7 +303,11 @@ def criar_temporaria(con, nome, colunas, linhas):
 def preparar_ouro(con, de_para, garantia, estoque):
     """Aplica o de-para aos emplacamentos e ao estoque, antes de qualquer soma."""
     criar_temporaria(con, "de_para", "origem VARCHAR, padrao VARCHAR", de_para)
-    criar_temporaria(con, "garantia", "marca VARCHAR, anos INTEGER", garantia)
+    criar_temporaria(
+        con, "garantia",
+        "marca VARCHAR, modelo VARCHAR, ano_de INTEGER, ano_ate INTEGER, anos INTEGER",
+        garantia,
+    )
     criar_temporaria(
         con, "estoque_seed", "modelo VARCHAR, kits INTEGER, ficticio BOOLEAN", estoque
     )
@@ -311,64 +335,99 @@ def preparar_ouro(con, de_para, garantia, estoque):
             f"Modelos em mais de uma categoria, avise a Ana Paula: {[x[0] for x in duplos]}"
         )
     sem_uso = con.execute("""
-        SELECT marca FROM garantia
-        WHERE marca NOT IN (SELECT marca FROM emplacamento) ORDER BY marca
+        SELECT DISTINCT coalesce(modelo, marca) FROM garantia
+        WHERE marca NOT IN (SELECT marca FROM emplacamento)
+           OR modelo NOT IN (SELECT modelo FROM emplacamento) ORDER BY 1
     """).fetchall()
     if sem_uso:
-        print(f"Atenção: garantia para marcas não listadas: {[x[0] for x in sem_uso]}")
+        print(f"Atenção: garantia para marcas ou modelos não listados: {[x[0] for x in sem_uso]}")
 
 
-def criar_saida_garantia(con, tem_garantia_por_marca):
-    cenarios = list(CENARIOS.items())
-    if tem_garantia_por_marca:
-        cenarios.append((CENARIO_POR_MARCA, CENARIOS[CENARIO_PADRAO]))
-    criar_temporaria(con, "cenario", "cenario VARCHAR, anos INTEGER", cenarios)
+def criar_saida_garantia(con):
+    """Aplica a cada ano de venda o prazo que valia nele e soma quem sai na janela.
+
+    Nos cenários fixos o prazo é um só. No padrão, vale o do modelo; sem ele, o da marca.
+    """
+    criar_temporaria(con, "cenario", "cenario VARCHAR, anos INTEGER", list(CENARIOS.items()))
     ano_1, ano_2 = ANOS_SAIDA
     con.execute(f"""
         CREATE OR REPLACE TABLE ouro.saida_garantia AS
         WITH completo AS (
             SELECT * FROM emplacamento WHERE NOT parcial
+        ), listado AS (
+            SELECT DISTINCT modelo, marca, categoria FROM completo
+        ), venda AS (
+            SELECT unnest(range({ANOS_VENDA[0]}, {ANOS_VENDA[1]} + 1))::INTEGER AS ano
         ), prazo AS (
-            SELECT c.cenario, m.modelo, m.categoria,
-                   CASE WHEN c.cenario = '{CENARIO_POR_MARCA}'
-                        THEN coalesce(g.anos, c.anos) ELSE c.anos END AS anos
-            FROM cenario c
-            CROSS JOIN (SELECT DISTINCT modelo, marca, categoria FROM completo) m
+            SELECT c.cenario, m.modelo, m.categoria, v.ano, c.anos
+            FROM cenario c CROSS JOIN listado m CROSS JOIN venda v
+            UNION ALL
+            SELECT '{CENARIO_PADRAO}', m.modelo, m.categoria, v.ano, g.anos
+            FROM listado m CROSS JOIN venda v
             LEFT JOIN garantia g ON g.marca = m.marca
-        ), safra AS (
-            SELECT *,
-                   (SELECT count(DISTINCT ano_ref) FROM completo
-                    WHERE ano_ref IN ({ano_1} - anos, {ano_2} - anos)) = 2 AS coletada
-            FROM prazo
+                 AND (g.modelo IS NULL OR g.modelo = m.modelo)
+                 AND v.ano BETWEEN g.ano_de AND g.ano_ate
+            QUALIFY row_number() OVER (
+                PARTITION BY m.modelo, v.ano ORDER BY g.modelo IS NULL) = 1
+        ), situado AS (
+            SELECT p.*, e.quantidade, p.ano + p.anos AS ano_saida,
+                   p.ano + p.anos IN ({ano_1}, {ano_2}) AS na_janela,
+                   p.ano IN (SELECT ano_ref FROM completo) AS coletado
+            FROM prazo p LEFT JOIN completo e ON e.modelo = p.modelo AND e.ano_ref = p.ano
         ), soma AS (
-            SELECT s.cenario, s.modelo, s.categoria, s.coletada,
-                   sum(e.quantidade) FILTER (e.ano_ref + s.anos = {ano_1}) AS p1,
-                   sum(e.quantidade) FILTER (e.ano_ref + s.anos = {ano_2}) AS p2,
-                   string_agg(e.ano_ref::VARCHAR, ', ' ORDER BY e.ano_ref) AS anos_listados
-            FROM safra s
-            LEFT JOIN completo e ON e.modelo = s.modelo
-                 AND e.ano_ref + s.anos IN ({ano_1}, {ano_2})
-            GROUP BY ALL
-        ), final AS (
             SELECT cenario, modelo, categoria,
-                   CASE WHEN coletada THEN p1 END::BIGINT AS potencial_{ano_1},
-                   CASE WHEN coletada THEN p2 END::BIGINT AS potencial_{ano_2},
-                   -- Só vira soma parcial quando a outra safra não está listada.
-                   CASE WHEN coletada THEN coalesce(p1 + p2, p1, p2) END::BIGINT
-                       AS potencial,
-                   anos_listados,
-                   CASE WHEN NOT coletada THEN 'sem_safra'
-                        WHEN p1 IS NOT NULL AND p2 IS NOT NULL THEN 'completo'
+                   sum(quantidade) FILTER (ano_saida = {ano_1}) AS p1,
+                   sum(quantidade) FILTER (ano_saida = {ano_2}) AS p2,
+                   string_agg(ano::VARCHAR, ', ' ORDER BY ano)
+                       FILTER (na_janela AND quantidade IS NOT NULL) AS anos_listados,
+                   string_agg(ano::VARCHAR, ', ' ORDER BY ano)
+                       FILTER (na_janela AND quantidade IS NULL) AS anos_ausentes,
+                   string_agg(DISTINCT anos::VARCHAR, ', ' ORDER BY anos::VARCHAR)
+                       FILTER (na_janela) AS anos_garantia,
+                   coalesce(bool_or(quantidade IS NOT NULL AND anos IS NULL), false)
+                       AS sem_prazo,
+                   coalesce(bool_or(na_janela AND NOT coletado), false) AS sem_safra,
+                   -- Dos carros listados, algum só sai depois da janela.
+                   coalesce(max(ano_saida) FILTER (quantidade IS NOT NULL) > {ano_2}, false)
+                       AS sai_depois
+            FROM situado GROUP BY ALL
+        ), classificado AS (
+            SELECT *,
+                   CASE WHEN sem_prazo THEN 'sem_prazo'
+                        WHEN sem_safra THEN 'sem_safra'
+                        WHEN p1 IS NULL AND p2 IS NULL THEN 'na_garantia'
+                        WHEN anos_ausentes IS NULL THEN 'completo'
                         ELSE 'parcial' END AS situacao
             FROM soma
-            WHERE NOT coletada OR p1 IS NOT NULL OR p2 IS NOT NULL
+        ), final AS (
+            SELECT cenario, modelo, categoria, p1, p2, situacao,
+                   situacao IN ('completo', 'parcial') AS no_ranking,
+                   anos_listados, anos_ausentes, anos_garantia
+            FROM classificado
+            WHERE situacao IN ('completo', 'parcial')
+               OR (cenario = '{CENARIO_PADRAO}' AND (situacao <> 'na_garantia' OR sai_depois))
         )
-        SELECT *, CASE WHEN potencial IS NOT NULL THEN row_number() OVER (
-                      PARTITION BY cenario ORDER BY potencial DESC NULLS LAST, modelo)
-                  END::INTEGER AS posicao
+        SELECT cenario, modelo, categoria,
+               CASE WHEN no_ranking THEN p1 END::BIGINT AS potencial_{ano_1},
+               CASE WHEN no_ranking THEN p2 END::BIGINT AS potencial_{ano_2},
+               -- Ano nulo não vira zero: a soma usa só o que existe.
+               CASE WHEN no_ranking THEN coalesce(p1 + p2, p1, p2) END::BIGINT AS potencial,
+               anos_listados, situacao,
+               CASE WHEN no_ranking THEN row_number() OVER (
+                   PARTITION BY cenario
+                   ORDER BY no_ranking DESC, coalesce(p1 + p2, p1, p2) DESC, modelo)
+               END::INTEGER AS posicao,
+               anos_garantia, anos_ausentes
         FROM final ORDER BY cenario, posicao NULLS LAST, modelo;
         ALTER TABLE ouro.saida_garantia ADD PRIMARY KEY (cenario, modelo);
     """)
+    for situacao, texto in (("sem_prazo", "sem prazo"), ("sem_safra", "com ano não coletado")):
+        fora = con.execute(
+            "SELECT modelo FROM ouro.saida_garantia WHERE situacao = ? ORDER BY modelo",
+            [situacao],
+        ).fetchall()
+        if fora:
+            print(f"Fora do ranking, {texto}: {', '.join(x[0] for x in fora)}")
 
 
 def criar_contraste(con):
@@ -380,7 +439,7 @@ def criar_contraste(con):
             FROM emplacamento WHERE ano_ref = {ANO_NOVOS}
         ), oficina AS (
             SELECT modelo, posicao FROM ouro.saida_garantia
-            WHERE cenario = '{CENARIO_PADRAO}'
+            WHERE cenario = '{CENARIO_PADRAO}' AND posicao IS NOT NULL
         )
         SELECT modelo, n.posicao AS posicao_novos_2026, o.posicao AS posicao_oficina,
                CASE WHEN n.posicao <= {TOP_CONTRASTE} AND o.posicao <= {TOP_CONTRASTE}
@@ -401,7 +460,7 @@ def criar_preparo_estoque(con):
                    e.kits_estoque, e.ficticio,
                    d.potencial IS NOT NULL AND e.kits_estoque IS NOT NULL AS nas_duas
             FROM (SELECT * FROM ouro.saida_garantia
-                  WHERE cenario = '{CENARIO_PADRAO}') d
+                  WHERE cenario = '{CENARIO_PADRAO}' AND posicao IS NOT NULL) d
             FULL JOIN estoque e USING (modelo)
         ), participacao AS (
             -- Os totais somam só os modelos presentes nas duas bases.
@@ -443,7 +502,7 @@ def executar(banco=BANCO):
         try:
             gravar_base(con, registros, extraidos)
             preparar_ouro(con, de_para, garantia, estoque)
-            criar_saida_garantia(con, bool(garantia))
+            criar_saida_garantia(con)
             criar_contraste(con)
             criar_preparo_estoque(con)
             con.execute("""

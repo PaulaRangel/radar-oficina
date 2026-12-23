@@ -21,6 +21,7 @@ ANOS = (2022, 2023, 2024, 2025, 2026)
 CATEGORIAS = ("automovel", "comercial_leve")
 RANKINGS = [(ano, categoria) for ano in ANOS for categoria in CATEGORIAS]
 PRAZOS = {"3_anos": 3, "4_anos": 4, "5_anos": 5}
+PADRAO = "por_modelo"
 
 
 def ler_csv(caminho):
@@ -133,17 +134,21 @@ def test_04_aceite(ranking, totais, linha):
 # ---------------------------------------------------------------- ouro: garantia
 
 
-def test_05_seis_primeiros_no_cenario_padrao(saida):
+@pytest.mark.parametrize(
+    "cenario, hb20", [("3_anos", 182108), (PADRAO, 185160)], ids=["3_anos", PADRAO]
+)
+def test_05_seis_primeiros(saida, cenario, hb20):
+    """Só o HB20 muda: com 5 anos de garantia, valem as vendas de 2022 e 2023."""
     primeiros = sorted(
         (x["posicao"], x["modelo"], x["potencial"])
-        for (cenario, _), x in saida.items()
-        if cenario == "3_anos" and x["posicao"] is not None and x["posicao"] <= 6
+        for (c, _), x in saida.items()
+        if c == cenario and x["posicao"] is not None and x["posicao"] <= 6
     )
     assert primeiros == [
         (1, "FIAT/STRADA", 287575),
         (2, "VW/POLO", 262849),
         (3, "FIAT/ARGO", 193769),
-        (4, "HYUNDAI/HB20", 182108),
+        (4, "HYUNDAI/HB20", hb20),
         (5, "GM/ONIX", 177389),
         (6, "VW/T CROSS", 176827),
     ]
@@ -154,12 +159,60 @@ def test_05_strada_nos_outros_cenarios(saida, cenario, esperado):
     assert saida[cenario, "FIAT/STRADA"]["potencial"] == esperado
 
 
+@pytest.mark.parametrize(
+    "modelo, posicao, potencial, anos_listados, anos_garantia, situacao",
+    [
+        ("HYUNDAI/CRETA", 9, 128468, "2022, 2023", "5", "completo"),
+        ("JEEP/COMPASS", 11, 122670, "2022, 2023", "5", "completo"),
+        ("NISSAN/KICKS", 12, 118843, "2024, 2025", "3", "completo"),
+        ("TOYOTA/HILUX", 20, 94806, "2022, 2023", "5", "completo"),
+        # O prazo subiu de 3 para 5 anos: ninguém sai em 2027, só os de 2023 em 2028.
+        ("MITSUBISHI/L200", 53, 12644, "2023", "5", "completo"),
+        # Mudou só em 2025: os de 2024 ainda saem em 2027.
+        ("VW/AMAROK", 60, 7328, "2024", "3", "completo"),
+        ("VW/TERA", 29, 48139, "2025", "3", "parcial"),
+        ("BYD/DOLPHIN", None, None, None, None, "na_garantia"),
+        ("GM/S10", None, None, None, None, "na_garantia"),
+        ("BMW/X1", None, None, "2025", "2", "sem_safra"),
+        ("KIA/K2500", None, None, None, None, "sem_prazo"),
+    ],
+)
+def test_05_prazo_de_cada_modelo(
+    saida, modelo, posicao, potencial, anos_listados, anos_garantia, situacao
+):
+    x = saida[PADRAO, modelo]
+    assert (x["posicao"], x["potencial"], x["situacao"]) == (posicao, potencial, situacao)
+    assert (x["anos_listados"], x["anos_garantia"]) == (anos_listados, anos_garantia)
+
+
+def test_05_modelo_com_prazo_antigo_vencido_fica_fora(saida):
+    assert (PADRAO, "VW/GOL") not in saida
+
+
+@pytest.mark.parametrize(
+    "linhas, erro",
+    [
+        ("FIAT,,,,3,,2026-12-22,", "sem fonte"),
+        ("FIAT,,,,0,url,2026-12-22,", "prazo inválido"),
+        ("FIAT,VW/POLO,,,3,url,2026-12-22,", "não é da marca"),
+        ("FIAT,,,2023,3,url,2026-12-22,\nFIAT,,2023,,5,url,2026-12-22,", "em conflito"),
+    ],
+)
+def test_05_prazos_invalidos_param_o_pipeline(tmp_path, monkeypatch, linhas, erro):
+    cabecalho = "marca,modelo,ano_de,ano_ate,anos,fonte_url,conferido_em,observacao\n"
+    (tmp_path / "garantia.csv").write_text(cabecalho + linhas + "\n", encoding="utf-8")
+    monkeypatch.setattr(pipeline, "SEEDS", tmp_path)
+    with pytest.raises(pipeline.ErroPipeline, match=erro):
+        pipeline.ler_garantia()
+
+
 def test_06_relatorio_parcial_fora_da_garantia(base, saida):
     assert [x["ano_ref"] for x in base["bronze.relatorio"] if x["parcial"]] == [2026]
     assert not [x for x in saida.values() if "2026" in (x["anos_listados"] or "")]
     # VW/TERA vendeu em 2025 e 2026: só a safra de 2025 pode contar.
-    assert saida["3_anos", "VW/TERA"]["potencial_2027"] is None
-    assert saida["3_anos", "VW/TERA"]["anos_listados"] == "2025"
+    for cenario in ("3_anos", PADRAO):
+        assert saida[cenario, "VW/TERA"]["potencial_2027"] is None
+        assert saida[cenario, "VW/TERA"]["anos_listados"] == "2025"
 
 
 @pytest.mark.parametrize("cenario", PRAZOS)
@@ -225,16 +278,22 @@ def test_10_parciais(saida, estoque):
     for x in parciais:
         anuais = [x["potencial_2027"], x["potencial_2028"]]
         assert anuais.count(None) == 1, x["modelo"]
+        assert x["anos_ausentes"], x["modelo"]
         assert x["potencial"] == next(v for v in anuais if v is not None), x["modelo"]
     sinais = {x["sinal"] for x in estoque.values() if x["situacao"] == "parcial"}
     assert not sinais & {"manter", "rever"}
 
 
-def test_10_completos_somam_as_duas_safras(saida):
+def test_10_completos_somam_os_anos_da_conta(saida):
+    """Com um prazo só, são dois anos. Se o prazo mudou, pode sair alguém em um só."""
     completos = [x for x in saida.values() if x["situacao"] == "completo"]
     assert completos
     for x in completos:
-        assert x["potencial"] == x["potencial_2027"] + x["potencial_2028"], x["modelo"]
+        anuais = [v for v in (x["potencial_2027"], x["potencial_2028"]) if v is not None]
+        assert x["potencial"] == sum(anuais), x["modelo"]
+        assert x["anos_ausentes"] is None, x["modelo"]
+        if x["cenario"] in PRAZOS:
+            assert len(anuais) == 2, x["modelo"]
 
 
 def test_11_nao_cadastrado_sem_estoque_nem_indice(estoque):
@@ -247,7 +306,7 @@ def test_12_todo_potencial_padrao_no_preparo(saida, estoque):
     com_potencial = {
         modelo
         for (cenario, modelo), x in saida.items()
-        if cenario == "3_anos" and x["potencial"] is not None
+        if cenario == PADRAO and x["potencial"] is not None
     }
     assert com_potencial
     assert com_potencial <= estoque.keys()
@@ -265,10 +324,10 @@ def test_13_contraste_contagem(base):
     "modelo, novos, oficina, tipo",
     [
         ("FIAT/STRADA", 1, 1, "ambos"),
-        ("VW/TERA", 3, 34, "so_novos"),
-        ("BYD/DOLPHIN MINI", 7, 32, "so_novos"),
-        ("NISSAN/KICKS", 34, 11, "so_oficina"),
-        ("GM/ONIX PLUS", 21, 13, "so_oficina"),
+        ("VW/TERA", 3, 29, "so_novos"),
+        ("BYD/DOLPHIN MINI", 7, None, "so_novos"),
+        ("NISSAN/KICKS", 34, 12, "so_oficina"),
+        ("GM/ONIX PLUS", 21, 14, "so_oficina"),
     ],
 )
 def test_13_contraste_posicoes(base, modelo, novos, oficina, tipo):
@@ -283,13 +342,14 @@ def test_13_contraste_posicoes(base, modelo, novos, oficina, tipo):
 @pytest.mark.parametrize(
     "modelo, indice, sinal",
     [
-        ("VW/POLO", 0.031, "reforçar"),
-        ("FIAT/STRADA", 0.776, "manter"),
-        ("JEEP/COMPASS", 1.315, "rever"),
-        ("TOYOTA/YARIS HB", 0.580, "reforçar"),
-        ("VW/TERA", 4.377, "inconclusivo"),
+        ("VW/POLO", 0.035, "reforçar"),
+        ("FIAT/STRADA", 0.857, "manter"),
+        ("JEEP/COMPASS", 1.319, "rever"),
+        ("TOYOTA/YARIS HB", 0.333, "reforçar"),
+        ("VW/TERA", 4.838, "inconclusivo"),
         ("HYUNDAI/CRETA", None, "nao_cadastrado"),
         ("VW/GOL", None, "sem_dado_externo"),
+        ("BYD/SONG", None, "sem_dado_externo"),
     ],
 )
 def test_13_preparo_estoque(estoque, modelo, indice, sinal):

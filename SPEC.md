@@ -1,6 +1,6 @@
 # SPEC: Radar da Oficina
 
-Versão 1.0, 22/12/2026. Implementa o `PRD.md`. Em caso de conflito, pare e pergunte à Ana Paula.
+Versão 1.1, 22/12/2026. Implementa o `PRD.md`. A 1.1 troca o prazo único de 3 anos pelo prazo de cada modelo. Em caso de conflito, pare e pergunte à Ana Paula.
 
 ## 1. Fluxo
 
@@ -102,7 +102,7 @@ Não usar o acumulado do ano anterior impresso no relatório seguinte: ele pode 
 | Arquivo | Colunas | Natureza |
 |---|---|---|
 | `fontes.csv` | ano_ref, mes_ref, parcial, url | Real |
-| `garantia_marca.csv` | marca, anos, fonte_url, conferido_em | Real; começa só com o cabeçalho |
+| `garantia.csv` | marca, modelo, ano_de, ano_ate, anos, fonte_url, conferido_em, observacao | Real; prazos com fonte |
 | `de_para_modelo.csv` | modelo_origem, modelo_padrao | Real; começa só com o cabeçalho |
 | `estoque_ficticio.csv` | modelo, kits_estoque, os_12m, ficticio | **Fictício** |
 
@@ -115,30 +115,49 @@ Não usar o acumulado do ano anterior impresso no relatório seguinte: ele pode 
 
 ### Ouro
 
-**`ouro.saida_garantia`** (P1 e P4), para cada cenário de 3, 4 e 5 anos:
+**`ouro.saida_garantia`** (P1 e P4), para o prazo de cada modelo e para cenários de 3, 4 e 5 anos iguais para todos:
 
 ```
 ano_saida = ano_ref + anos_garantia      -- só relatórios com parcial = false
 potencial = soma de quantidade com ano_saida em (2027, 2028)
 ```
 
-Colunas: cenario, modelo, categoria, potencial_2027, potencial_2028, potencial, anos_listados, situacao, posicao. O ranking junta automóveis e comerciais leves.
+Colunas: cenario, modelo, categoria, potencial_2027, potencial_2028, potencial, anos_listados, situacao, posicao, anos_garantia, anos_ausentes. O ranking junta automóveis e comerciais leves.
 
-`cenario` é texto: `3_anos` (padrão), `4_anos`, `5_anos` e `por_marca`. O `por_marca` só existe se houver linha em `garantia_marca.csv`. `anos_listados` é texto com as safras do cenário em que o modelo aparece, em ordem crescente, como `2024, 2025`; é nulo se não houver nenhuma.
+`cenario` é texto: `por_modelo` (padrão), `3_anos`, `4_anos` e `5_anos`.
 
-| Cenário | Safras usadas |
+**Prazo de cada modelo.** Vem de `garantia.csv`:
+
+- Linha com `modelo` preenchido vale para o modelo; sem ele, para a marca toda. A do modelo tem prioridade.
+- `ano_de` e `ano_ate` limitam os anos de venda em que o prazo valeu; vazios, não há limite. Duas vigências do mesmo alvo não podem se sobrepor.
+- Vale o prazo do **ano da venda**, não o de hoje. A Honda, por exemplo, só passou a 6 anos nos carros produzidos em 2026.
+- Se o prazo mudou no meio do ano, usar o que cobriu a maior parte dele. É uma aproximação: o relatório anual não separa os meses.
+- O prazo é o de uso particular. Extensões que dependem de revisão na concessionária não entram. Exceção: Jeep de 2022 e 2023, com 5 anos, somando a garantia ampliada concedida pela marca em 2024.
+- Sem fonte, não cadastrar. O modelo fica fora do ranking com `sem_prazo`.
+
+`anos_listados` traz os anos de venda da conta em que o modelo aparece, e `anos_ausentes`, os que faltam. `anos_garantia` traz o prazo usado. Os três são texto em ordem crescente, como `2022, 2023`, ou nulo.
+
+| Prazo | Anos de venda usados |
 |---|---|
-| 3 anos (padrão) | 2024 e 2025 |
+| 3 anos | 2024 e 2025 |
 | 4 anos | 2023 e 2024 |
 | 5 anos | 2022 e 2023 |
 
-Se houver linha em `garantia_marca.csv`, ela vale para a marca somente no cenário `por_marca`. As demais marcas ficam com 3 anos. Se o prazo exigir uma safra não coletada, `situacao` recebe `sem_safra`, os potenciais e a posição ficam nulos e o modelo sai do ranking. Safra parcial, como a de 2026, conta como não coletada.
+| situacao | Quando | No ranking |
+|---|---|---|
+| `completo` | Listado em todos os anos de venda que caem em 2027 e 2028 | sim |
+| `parcial` | Falta em um desses anos | sim, com valor **mínimo** |
+| `na_garantia` | Nenhum carro listado sai em 2027 ou 2028, e algum sai depois | não |
+| `sem_prazo` | Algum ano listado não tem prazo com fonte | não |
+| `sem_safra` | O prazo exige um ano não coletado. Ano parcial, como 2026, conta como não coletado | não |
 
-`situacao`: `completo` se o modelo está no top 50 das duas safras; `parcial` se está em só uma. Na safra ausente, `potencial_2027` ou `potencial_2028` é nulo, **nunca zero**. Nos parciais, `potencial` soma só a safra listada e representa um **mínimo**. Eles permanecem no ranking, e a posição real pode ser melhor.
+As três últimas só existem em `por_modelo`, com potenciais e posição nulos. Modelo cujas garantias acabaram todas antes de 2027 não aparece. O pipeline lista na tela os `sem_prazo` e os `sem_safra`.
+
+No ano ausente, `potencial_2027` ou `potencial_2028` é nulo, **nunca zero**. Um `completo` também pode ter um deles nulo se o prazo mudou e ninguém sai naquele ano (MITSUBISHI/L200 em 2027). Os parciais permanecem no ranking, e a posição real pode ser melhor.
 
 A chave é cenario + modelo. Se um modelo aparecer em mais de uma categoria, no mesmo ano ou entre anos, parar e avisar a Ana Paula. Isso não ocorre nos cinco relatórios atuais. Empates no ranking são resolvidos pela ordem alfabética do modelo.
 
-**`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias. Inclui os modelos presentes em pelo menos um dos dois top 20, e `tipo` indica em qual deles estão. As posições são as reais, mesmo fora do top 20; são nulas só quando o modelo não está listado.
+**`ouro.contraste`** (P2): modelo, posicao_novos_2026, posicao_oficina, tipo (`so_novos`, `so_oficina`, `ambos`). Compara o top 20 do acumulado de 2026 com o top 20 do cenário padrão, ambos juntando as categorias. Inclui os modelos presentes em pelo menos um dos dois top 20, e `tipo` indica em qual deles estão. As posições são as reais, mesmo fora do top 20; são nulas quando o modelo não está listado ou continua na garantia depois de 2028.
 
 O acumulado de 2026 é parcial. Por isso, P2 compara **posições**, nunca volumes. O painel não mostra quantidades de 2026 e identifica a coluna como "Entre os novos (jan a nov/2026)".
 
@@ -178,10 +197,11 @@ Modelo `parcial` só recebe `reforçar`. Se o índice for 0,7 ou maior, o sinal 
 
 Estão em `tests/aceite.csv`. **Nenhum agente altera esse arquivo.** Se um número não bater, corrija a extração ou pare e avise.
 
-Resultados esperados na camada ouro:
+Resultados esperados na camada ouro. Os do prazo de cada modelo foram apurados em 22/12/2026 por um cálculo separado do pipeline, a partir dos mesmos rankings:
 
 | Verificação | Esperado |
 |---|---|
+| Prazo de cada modelo, 1º ao 6º | FIAT/STRADA 287.575; VW/POLO 262.849; FIAT/ARGO 193.769; HYUNDAI/HB20 185.160; GM/ONIX 177.389; VW/T CROSS 176.827 |
 | 3 anos, 1º ao 6º | FIAT/STRADA 287.575; VW/POLO 262.849; FIAT/ARGO 193.769; HYUNDAI/HB20 182.108; GM/ONIX 177.389; VW/T CROSS 176.827 |
 | 4 anos, FIAT/STRADA | 265.284 |
 | 5 anos, FIAT/STRADA | 233.056 |
@@ -191,22 +211,23 @@ Resultados esperados na camada ouro:
 | Modelo | Novos 2026 | Oficina | tipo |
 |---|---|---|---|
 | FIAT/STRADA | 1 | 1 | ambos |
-| VW/TERA | 3 | 34 | so_novos |
-| BYD/DOLPHIN MINI | 7 | 32 | so_novos |
-| NISSAN/KICKS | 34 | 11 | so_oficina |
-| GM/ONIX PLUS | 21 | 13 | so_oficina |
+| VW/TERA | 3 | 29 | so_novos |
+| BYD/DOLPHIN MINI | 7 | nulo (na garantia) | so_novos |
+| NISSAN/KICKS | 34 | 12 | so_oficina |
+| GM/ONIX PLUS | 21 | 14 | so_oficina |
 
 **P3** (índice com tolerância de 0,001):
 
 | Modelo | indice | sinal |
 |---|---|---|
-| VW/POLO | 0,031 | reforçar |
-| FIAT/STRADA | 0,776 | manter |
-| JEEP/COMPASS | 1,315 | rever |
-| TOYOTA/YARIS HB (parcial) | 0,580 | reforçar |
-| VW/TERA (parcial) | 4,377 | inconclusivo |
+| VW/POLO | 0,035 | reforçar |
+| FIAT/STRADA | 0,857 | manter |
+| JEEP/COMPASS | 1,319 | rever |
+| TOYOTA/YARIS HB | 0,333 | reforçar |
+| VW/TERA (parcial) | 4,838 | inconclusivo |
 | HYUNDAI/CRETA | nulo | nao_cadastrado |
 | VW/GOL | nulo | sem_dado_externo |
+| BYD/SONG (na garantia) | nulo | sem_dado_externo |
 
 ## 6. Testes (`tests/test_qualidade.py`)
 
@@ -219,7 +240,7 @@ Resultados esperados na camada ouro:
 7. Nenhuma safra ausente foi gravada como zero.
 8. Todo registro de estoque tem `ficticio = true` (em `ouro.preparo_estoque`, as linhas com `kits_estoque` preenchido).
 9. Rodar o pipeline duas vezes gera o mesmo resultado.
-10. Todo modelo `parcial` tem exatamente um dos potenciais anuais nulo, e nenhum recebe `manter` ou `rever`.
+10. Todo modelo `parcial` tem `anos_ausentes` preenchido e exatamente um dos potenciais anuais nulo, e nenhum recebe `manter` ou `rever`.
 11. Todo modelo `nao_cadastrado` tem `kits_estoque` e `indice` nulos.
 12. Todo modelo com potencial no cenário padrão aparece em `ouro.preparo_estoque`.
 13. Os resultados esperados de P2 e P3 batem.
@@ -238,9 +259,9 @@ Resultados esperados na camada ouro:
 
 ### Abas
 
-- **Os carros que vêm aí:** a história da rede em dois parágrafos e a linha das quatro revisões; frase de P1 e os 15 primeiros em barras horizontais, ao lado de "Como ler", com 2027 e 2028 separados em uma tabela recolhida; frase de P2 e as duas posições lado a lado, em uma tabela por grupo (nas duas listas, só na saída da garantia, só entre os novos). Usa sempre 3 anos de garantia.
-- **O estoque está pronto?:** selo "Estoque fictício, criado para demonstração" no topo, na explicação das etiquetas, no gráfico, no exemplo e em cada lista; exemplo em linguagem comum ("De cada 100 carros a caminho, contando só os 24 modelos comparados, 9 são VW POLO."; a frase dos kits traz a mesma ressalva), com o modelo de maior potencial entre os de sinal "reforçar"; significado de cada etiqueta; gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3; uma lista por etiqueta. Usa sempre 3 anos de garantia.
-- **Como chegamos aqui:** seletor do prazo de garantia, que muda **somente esta aba**. Mostra os 15 primeiros do prazo escolhido ao lado da posição com 3 anos, quem lidera em cada prazo e quem entra ou sai dos 15 primeiros. `por_marca` só aparece se existir em `ouro.saida_garantia`. Traz também as premissas, a seção 7 do PRD e as fontes com mês e data da coleta.
+- **Os carros que vêm aí:** a história da rede em dois parágrafos e a linha das quatro revisões; frase de P1 e os 15 primeiros em barras horizontais, ao lado de "Como ler", com o prazo de garantia sob cada nome e 2027 e 2028 separados em uma tabela recolhida; frase de P2 e as duas posições lado a lado, em uma tabela por grupo (nas duas listas, só na saída da garantia, só entre os novos). Usa sempre o prazo de cada modelo.
+- **O estoque está pronto?:** selo "Estoque fictício, criado para demonstração" no topo, na explicação das etiquetas, no gráfico, no exemplo e em cada lista; exemplo em linguagem comum ("De cada 100 carros a caminho, contando só os 24 modelos comparados, 9 são VW POLO."; a frase dos kits traz a mesma ressalva), com o modelo de maior potencial entre os de sinal "reforçar"; significado de cada etiqueta; gráfico de barras com o índice por modelo e as linhas de 0,7 e 1,3; uma lista por etiqueta. Usa sempre o prazo de cada modelo.
+- **Como chegamos aqui:** seletor do prazo de garantia, que muda **somente esta aba**. Mostra os 15 primeiros do prazo escolhido ao lado da posição com o prazo de cada modelo, quem lidera em cada prazo e quem entra ou sai dos 15 primeiros. Traz também as premissas, a seção 7 do PRD e as fontes com mês e data da coleta.
 
 ### Etiquetas
 
@@ -252,8 +273,8 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 | `nao_cadastrado` | Fora do estoque | Está entre os 15 com mais carros a caminho, e a rede não tem nenhuma peça cadastrada. | Avaliar se vale começar a comprar. |
 | `manter` | Manter | A fatia de peças acompanha a fatia de carros. | Seguir como está. |
 | `rever` | Rever | A fatia de peças é maior que a fatia de carros a caminho. | Segurar a compra e conferir o giro. |
-| `inconclusivo` | Falta informação | O carro só aparece entre os mais vendidos em um dos dois anos. O número real pode ser maior. | Não decidir só por este painel. |
-| `sem_dado_externo` | Sem comparação | Há peça na prateleira, mas o carro não está entre os mais vendidos em nenhum dos dois anos. | Decidir pelo histórico da oficina. |
+| `inconclusivo` | Falta informação | O carro só aparece entre os mais vendidos em um dos anos da conta. O número real pode ser maior. | Não decidir só por este painel. |
+| `sem_dado_externo` | Sem comparação | Há peça na prateleira, mas o carro continua na garantia depois de 2028 ou não está entre os mais vendidos nos anos da conta. | Decidir pelo histórico da oficina. |
 
 - Em "Fora do estoque", listar os que estão entre os 15 primeiros e informar quantos outros também não têm cadastro, mesmo que a lista fique vazia.
 - **Kit:** conjunto de peças para uma revisão daquele modelo.
@@ -263,14 +284,14 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 
 - Montadas por template com valores do banco. Toda visualização é precedida de uma frase de conclusão.
 - **P1:** cita os 5 primeiros, com o potencial do 1º. Modelo: "FIAT STRADA puxa a fila, com 287.575 carros saindo da garantia. Em seguida vêm VW POLO, FIAT ARGO, HYUNDAI HB20 e GM ONIX."
-- **P2:** cita quantos modelos estão nas duas listas de 20 e, entre os modelos completos, o de maior diferença de posição em cada sentido. Uma nota avisa que esses exemplos consideram só modelos listados nos dois anos.
+- **P2:** cita quantos modelos estão nas duas listas de 20 e, entre os modelos completos, o de maior diferença de posição em cada sentido. Cita também o mais bem colocado entre os novos que continua na garantia depois de 2028. Uma nota avisa que as comparações de posição consideram só modelos completos.
 - **P3:** cita quantos modelos têm a etiqueta "Reforçar" e os 3 de menor índice, começando por "No estoque fictício,".
 - Nunca dizer "previsão" nem "demanda". O texto deixa claro que é o tamanho da oportunidade, não uma promessa.
 - Modelo `parcial` recebe a marca "número mínimo: fora dos 50 mais vendidos em [ano]". Safra ausente aparece como "não listado". Nas tabelas de P2, que mostram posições, a marca é "a posição pode ser melhor: fora dos 50 mais vendidos em [ano]".
 
 ### Fontes e formato
 
-- Todo gráfico e toda tabela trazem, logo abaixo, "Fonte: Fenabrave" e o mês dos relatórios usados naquela visualização, lidos de `ouro.fonte`. Exemplo em P1: "Dado real. Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria."
+- Todo gráfico e toda tabela trazem, logo abaixo, "Fonte: Fenabrave" e o mês dos relatórios usados naquela visualização, lidos de `ouro.fonte`. Exemplo em P1: "Dado real. Fonte: Fenabrave, dez/2022, dez/2023, dez/2024 e dez/2025. Elaboração própria."
 - Na aba do estoque, a fonte separa as origens: "Carros: Fenabrave (dado real). Estoque: fictício."
 - Rodapé em todas as abas: "Fonte: Fenabrave, relatórios de dez/2022 a nov/2026. Elaboração própria."
 - Números no padrão brasileiro. No máximo dois gráficos por aba.
@@ -278,7 +299,7 @@ O painel traduz o `sinal` do banco e diz o que cada etiqueta significa e o que f
 
 ### Limitação conhecida
 
-Resolver **antes de cadastrar o primeiro prazo** em `seeds/garantia_marca.csv`. No cenário `por_marca`, o painel monta a marca "número mínimo" com os anos de todas as marcas juntas, não com os da marca do modelo, e pode citar anos errados. Ele também não avisa quais modelos saem do ranking por `sem_safra`. Hoje nada disso aparece, porque o arquivo só tem o cabeçalho.
+As fontes dos prazos são, em maioria, reportagens, não o manual de cada carro. Ao encontrar o documento da marca, trocar `fonte_url` e `conferido_em`.
 
 ## 8. Divisão do trabalho
 
@@ -321,7 +342,7 @@ Aprovada pela Ana Paula em 22/12/2026.
 data/radar.duckdb (ouro) ──► src/publicar.py ──► Supabase (radar_oficina) ──► Streamlit Community Cloud
 ```
 
-- **Supabase:** projeto `radar-expansao`, schema `radar_oficina`, separado das tabelas do Radar de Expansão e fora da API pública. A estrutura está em `sql/radar_oficina.sql`.
+- **Supabase:** projeto `radar-expansao`, schema `radar_oficina`, separado das tabelas do Radar de Expansão e fora da API pública. A estrutura está em `sql/radar_oficina.sql`. Em banco criado antes da versão 1.1, rodar uma vez `sql/2026-12-22_garantia_por_modelo.sql` antes de publicar.
 - **Tabelas:** as 4 da ouro, com as colunas e os tipos da seção 4, mais `ordem`, que guarda a ordem das linhas e não chega ao painel. Bronze e prata nunca saem do computador.
 - **Usuários:** `radar_oficina_leitura` só lê as 4 tabelas e é o único usado pelo painel. `radar_oficina_carga` lê, insere e apaga linhas nelas e só é usado por `publicar.py`.
 - **Credenciais:** em `.streamlit/secrets.toml`, fora do Git, no modelo de `.streamlit/secrets.toml.example`. No Streamlit Cloud entra **somente** o bloco `[supabase_leitura]`.

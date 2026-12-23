@@ -1,6 +1,6 @@
 # PRD: Radar da Oficina
 
-Versão 1.0, 22/12/2026. Responsável: Ana Paula Rangel.
+Versão 1.1, 22/12/2026. Responsável: Ana Paula Rangel.
 
 ## 1. Em uma frase
 
@@ -23,7 +23,7 @@ Usar os emplacamentos já publicados pela Fenabrave para antecipar quais modelos
 | P1 | Quais modelos mais devem sair da garantia em 2027 e 2028? | Externos |
 | P2 | Em que essa lista difere do ranking de carros novos mais vendidos hoje? | Externos |
 | P3 | Em quais modelos a participação no estoque está abaixo ou acima da participação na demanda potencial? | Externos + internos fictícios |
-| P4 | A resposta muda se a garantia for de 3, 4 ou 5 anos? | Externos + premissa |
+| P4 | A resposta muda se a garantia for igual para todos, de 3, 4 ou 5 anos? | Externos + premissa |
 
 P2 sustenta o argumento do projeto: concessionária e oficina olham o mesmo dado e precisam de respostas diferentes.
 
@@ -48,8 +48,8 @@ P2 sustenta o argumento do projeto: concessionária e oficina olham o mesmo dado
 
 ## 6. Premissas
 
-- **Garantia padrão de 3 anos**, contada do ano do emplacamento, ajustável no painel. É uma simplificação: o prazo varia por marca e modelo.
-- **Exceções por marca** só entram com a fonte registrada em `seeds/garantia_marca.csv`.
+- **Garantia de cada modelo**, no prazo que valia no ano da venda e contada do ano do emplacamento. O painel permite comparar com 3, 4 ou 5 anos iguais para todos.
+- **Todo prazo tem fonte registrada** em `seeds/garantia.csv`. Modelo sem prazo confirmado fica fora do ranking.
 - **Sair da garantia não significa ir para a oficina independente.** O indicador mede potencial, não previsão de demanda.
 
 ## 7. Limites do dado

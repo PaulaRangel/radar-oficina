@@ -16,20 +16,20 @@ E o carro que sai da garantia em 2027 já foi vendido, em 2024.
 
 ## A resposta
 
-Com 3 anos de garantia, estes são os modelos com mais carros saindo dela em 2027 e 2028:
+Com o prazo de garantia de cada modelo, estes são os que têm mais carros saindo dela em 2027 e 2028:
 
-| Posição | Modelo | Carros |
-|---|---|---|
-| 1º | FIAT STRADA | 287.575 |
-| 2º | VW POLO | 262.849 |
-| 3º | FIAT ARGO | 193.769 |
-| 4º | HYUNDAI HB20 | 182.108 |
-| 5º | GM ONIX | 177.389 |
+| Posição | Modelo | Garantia | Carros |
+|---|---|---|---|
+| 1º | FIAT STRADA | 3 anos | 287.575 |
+| 2º | VW POLO | 3 anos | 262.849 |
+| 3º | FIAT ARGO | 3 anos | 193.769 |
+| 4º | HYUNDAI HB20 | 5 anos | 185.160 |
+| 5º | GM ONIX | 3 anos | 177.389 |
 
-Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria.
+Fonte: Fenabrave, dez/2022 a dez/2025. Elaboração própria. Prazos de garantia e suas fontes em [`seeds/garantia.csv`](seeds/garantia.csv).
 
-- **A lista não é a mesma dos carros novos.** Dos 20 primeiros, 15 aparecem nas duas. O NISSAN KICKS é o 34º entre os novos de 2026 e o 11º na saída da garantia. O BYD DOLPHIN é o 20º entre os novos e o 47º na saída. São as maiores diferenças entre os modelos listados em 2024 e 2025. Fonte: Fenabrave, dez/2024, dez/2025 e nov/2026.
-- **O prazo da garantia muda a ordem, mas não o líder.** O FIAT STRADA é o primeiro com 3, 4 ou 5 anos. Fonte: Fenabrave, dez/2022 a dez/2025.
+- **A lista não é a mesma dos carros novos.** Dos 20 primeiros, 15 aparecem nas duas. O NISSAN KICKS é o 34º entre os novos de 2026 e o 12º na saída da garantia. O BYD DOLPHIN MINI é o 7º entre os novos e nem aparece na segunda lista, porque a garantia dele vai além de 2028. Fonte: Fenabrave, dez/2022 a nov/2026.
+- **O prazo da garantia muda a ordem, mas não o líder.** O FIAT STRADA é o primeiro com o prazo de cada modelo e também com 3, 4 ou 5 anos iguais para todos. Fonte: Fenabrave, dez/2022 a dez/2025.
 - **O estoque é uma demonstração.** O painel compara a fatia de cada modelo entre os carros com a fatia dele entre as peças. Como o estoque é inventado, a diferença encontrada também é.
 
 ## O painel
@@ -38,7 +38,7 @@ Fonte: Fenabrave, dez/2024 e dez/2025. Elaboração própria.
 |---|---|
 | Os carros que vêm aí | Quais modelos saem da garantia e por que não basta olhar os mais vendidos de hoje |
 | O estoque está pronto? | Onde reforçar, manter ou rever as peças (estoque fictício) |
-| Como chegamos aqui | O que muda com 4 ou 5 anos de garantia, as premissas e as fontes |
+| Como chegamos aqui | O que muda com um prazo igual para todos, as premissas e as fontes |
 
 ![Aba Os carros que vêm aí: ranking dos 15 modelos que mais saem da garantia em 2027 e 2028, com o FIAT STRADA em primeiro](assets/capturas/1-os-carros-que-vem-ai.png)
 
@@ -61,7 +61,9 @@ As capturas mostram a parte de cima de cada aba.
 ## Limites
 
 - O número mede a oportunidade, não prevê atendimentos. Nem todo dono troca a concessionária pela oficina.
-- O prazo de 3 anos vale para todos os modelos. É uma simplificação: na prática, ele varia por marca e modelo.
+- O prazo é o de uso particular que valia no ano da venda, segundo reportagens e sites das marcas. Empresas, táxi e aplicativo podem ter condições diferentes. Quando o prazo mudou no meio do ano, vale o que cobriu a maior parte dele.
+- Extensões que dependem de revisão na concessionária, como a da Toyota, não entram. A exceção é a Jeep, com 5 anos também para os carros de 2022 e 2023.
+- Vans, caminhões leves e outros modelos sem prazo confirmado ficam fora do ranking.
 - Cada ranking lista só os 50 modelos mais vendidos de cada categoria. Modelo ausente aparece como "não listado", nunca como zero.
 - Não há recorte regional por modelo. A leitura é nacional.
 - Emplacamento não considera perda total, exportação nem mudança de cidade.
